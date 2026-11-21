@@ -17,6 +17,13 @@ interface NpcThread {
   lastMove: string | null
 }
 
+interface ThimbleTurn {
+  should_intervene_proactively: boolean
+  dome_mood: 'calm' | 'attentive' | 'alert_tension'
+  nudge_message: string
+  detected_blind_spot: string
+}
+
 interface NpcTurn {
   reply_text: string
   typing_delay_ms: number
@@ -25,6 +32,12 @@ interface NpcTurn {
   trust_delta: number
   new_trust_score: number
   unlocked_constraint_id: string
+  thimble: ThimbleTurn | null
+}
+
+interface ThimbleMessage {
+  role: 'thimble' | 'you'
+  text: string
 }
 
 const NPC_ORDER: NpcId[] = ['marcus', 'priya', 'devon']
@@ -36,6 +49,14 @@ function App() {
   const [draft, setDraft] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
+
+  const [isThimbleOpen, setIsThimbleOpen] = useState(false)
+  const [domeMood, setDomeMood] = useState<'calm' | 'attentive' | 'alert_tension'>('calm')
+  const [hasUnread, setHasUnread] = useState(false)
+  const [thimbleMessages, setThimbleMessages] = useState<ThimbleMessage[]>([])
+  const [thimbleDraft, setThimbleDraft] = useState('')
+  const [thimbleTyping, setThimbleTyping] = useState(false)
+  const thimbleScrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     fetch(`${API_BASE}/api/session`, { method: 'POST' })
@@ -75,6 +96,10 @@ function App() {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [threads, activeNpc, isTyping])
 
+  useEffect(() => {
+    thimbleScrollRef.current?.scrollTo({ top: thimbleScrollRef.current.scrollHeight, behavior: 'smooth' })
+  }, [thimbleMessages, thimbleTyping, isThimbleOpen])
+
   async function sendMessage() {
     const text = draft.trim()
     if (!text || !sessionId || isTyping || !threads) return
@@ -108,6 +133,17 @@ function App() {
             }
           : t
       )
+
+      if (turn.thimble) {
+        setDomeMood(turn.thimble.dome_mood)
+        if (turn.thimble.should_intervene_proactively) {
+          setThimbleMessages((m) => [...m, { role: 'thimble', text: turn.thimble!.nudge_message }])
+          setIsThimbleOpen(true)
+          setHasUnread(false)
+        } else {
+          setHasUnread(true)
+        }
+      }
     } catch (err) {
       setThreads((t) =>
         t
@@ -121,6 +157,35 @@ function App() {
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') sendMessage()
+  }
+
+  async function sendThimbleMessage() {
+    const text = thimbleDraft.trim()
+    if (!text || !sessionId || thimbleTyping) return
+
+    setThimbleMessages((m) => [...m, { role: 'you', text }])
+    setThimbleDraft('')
+    setThimbleTyping(true)
+
+    try {
+      const res = await fetch(`${API_BASE}/api/thimble/${sessionId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+      const turn: ThimbleTurn = await res.json()
+      setDomeMood(turn.dome_mood)
+      setThimbleMessages((m) => [...m, { role: 'thimble', text: turn.nudge_message }])
+    } catch (err) {
+      setThimbleMessages((m) => [...m, { role: 'thimble', text: `[error: ${String(err)}]` }])
+    } finally {
+      setThimbleTyping(false)
+    }
+  }
+
+  function handleThimbleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') sendThimbleMessage()
   }
 
   if (!threads) {
@@ -204,6 +269,56 @@ function App() {
           </div>
         )}
       </main>
+
+      <button
+        className={`dome-toggle dome-${domeMood}`}
+        onClick={() => {
+          setIsThimbleOpen((o) => !o)
+          setHasUnread(false)
+        }}
+        title="Thimble"
+      >
+        <span className="dome-dot" />
+        {hasUnread && !isThimbleOpen && <span className="dome-badge" />}
+      </button>
+
+      {isThimbleOpen && (
+        <aside className="thimble-drawer">
+          <header className="thimble-header">
+            <span>Thimble</span>
+            <button className="thimble-close" onClick={() => setIsThimbleOpen(false)}>
+              ×
+            </button>
+          </header>
+
+          <div className="thimble-messages" ref={thimbleScrollRef}>
+            {thimbleMessages.length === 0 && (
+              <div className="thimble-empty">
+                Private sounding board — nobody in the workspace can see this. Ask if you're stuck.
+              </div>
+            )}
+            {thimbleMessages.map((m, i) => (
+              <div key={i} className={`thimble-message ${m.role}`}>
+                {m.text}
+              </div>
+            ))}
+            {thimbleTyping && <div className="thimble-message thimble">...</div>}
+          </div>
+
+          <div className="composer">
+            <input
+              value={thimbleDraft}
+              onChange={(e) => setThimbleDraft(e.target.value)}
+              onKeyDown={handleThimbleKeyDown}
+              placeholder="Ask Thimble..."
+              disabled={thimbleTyping}
+            />
+            <button onClick={sendThimbleMessage} disabled={thimbleTyping || !thimbleDraft.trim()}>
+              Send
+            </button>
+          </div>
+        </aside>
+      )}
     </div>
   )
 }

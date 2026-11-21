@@ -1,8 +1,9 @@
 import express from "express";
 import cors from "cors";
 import { randomUUID } from "crypto";
-import { ai, NPC_MODEL } from "./vertex.js";
+import { ai, NPC_MODEL, THIMBLE_MODEL } from "./vertex.js";
 import { NPCS, type NpcTurn } from "./npcs.js";
+import { THIMBLE_SYSTEM_PROMPT_TEMPLATE, THIMBLE_RESPONSE_SCHEMA, type ThimbleTurn } from "./prompts/thimble.js";
 
 const app = express();
 app.use(cors());
@@ -15,6 +16,7 @@ interface NpcState {
 
 interface Session {
   npcs: Record<string, NpcState>;
+  unlockedConstraints: Set<string>;
 }
 
 // In-memory only, cleared on server restart — no persistence, matches the zero-retention stance.
@@ -26,7 +28,7 @@ app.post("/api/session", (_req, res) => {
   for (const npc of Object.values(NPCS)) {
     npcs[npc.id] = { trustScore: npc.initialTrust, history: [] };
   }
-  sessions.set(sessionId, { npcs });
+  sessions.set(sessionId, { npcs, unlockedConstraints: new Set() });
 
   res.json({
     sessionId,
@@ -85,6 +87,73 @@ app.post("/api/npc/:npcId/:sessionId", async (req, res) => {
     npcState.trustScore = turn.new_trust_score;
     npcState.history.push({ role: "model", text: turn.reply_text });
 
+    if (turn.unlocked_constraint_id && turn.unlocked_constraint_id !== "none") {
+      session.unlockedConstraints.add(turn.unlocked_constraint_id);
+    }
+
+    let thimble: ThimbleTurn | null = null;
+    if (turn.attribution_error_detected) {
+      const lastPlayerEvent = `Player said to ${npcDef.displayName}: "${playerMessage}" (flagged as attribution_error)`;
+      try {
+        thimble = await callThimble(session, "proactive", lastPlayerEvent, "");
+      } catch (err) {
+        console.error("Thimble proactive call failed:", err);
+      }
+    }
+
+    res.json({ ...turn, thimble });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
+  }
+});
+
+async function callThimble(
+  session: Session,
+  trigger: "proactive" | "on_demand",
+  lastPlayerEvent: string,
+  playerQuestion: string
+): Promise<ThimbleTurn> {
+  const trustScores = Object.fromEntries(
+    Object.entries(session.npcs).map(([id, state]) => [NPCS[id].displayName, state.trustScore])
+  );
+  const unlocked = session.unlockedConstraints.size > 0 ? [...session.unlockedConstraints].join(", ") : "none yet";
+
+  const systemPrompt = THIMBLE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked)
+    .replace("{{trust_scores}}", JSON.stringify(trustScores))
+    .replace("{{last_player_event}}", lastPlayerEvent || "none")
+    .replace("{{player_question}}", playerQuestion || "(none — this is a proactive check-in)");
+
+  const response = await ai.models.generateContent({
+    model: THIMBLE_MODEL,
+    contents: [{ role: "user", parts: [{ text: trigger === "on_demand" ? playerQuestion : "Check in on the player." }] }],
+    config: {
+      systemInstruction: systemPrompt,
+      responseMimeType: "application/json",
+      maxOutputTokens: 1024,
+      thinkingConfig: { thinkingBudget: 0 },
+      responseSchema: THIMBLE_RESPONSE_SCHEMA,
+    },
+  });
+
+  return JSON.parse(response.text ?? "{}") as ThimbleTurn;
+}
+
+app.post("/api/thimble/:sessionId", async (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+
+  const playerQuestion: string = req.body.message ?? "";
+  if (!playerQuestion.trim()) {
+    res.status(400).json({ error: "message is required" });
+    return;
+  }
+
+  try {
+    const turn = await callThimble(session, "on_demand", "", playerQuestion);
     res.json(turn);
   } catch (err) {
     console.error(err);
