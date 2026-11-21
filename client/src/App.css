@@ -360,3 +360,58 @@ body {
 .thimble-drawer .composer input {
   font-size: 13px;
 }
+
+.zoom-tiles {
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px 0;
+}
+
+.zoom-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: #27232c;
+  border-radius: 8px;
+  padding: 14px 20px;
+  font-size: 12px;
+  color: #d1d2d3;
+}
+
+.zoom-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #4a154b;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.zoom-transcript {
+  gap: 10px;
+}
+
+.zoom-line {
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 2px 0;
+}
+
+.zoom-line strong {
+  color: #fff;
+}
+
+.zoom-line.speaker-you {
+  color: #74c7ff;
+}
+
+.zoom-line.speaker-system {
+  color: #5c5866;
+  font-style: italic;
+}
+

@@ -40,7 +40,32 @@ interface ThimbleMessage {
   text: string
 }
 
+interface ZoomLine {
+  speaker: string
+  text: string
+}
+
+interface ZoomState {
+  started: boolean
+  tension: number
+  resolved: boolean
+  transcript: ZoomLine[]
+}
+
+interface ZoomInterveneResult {
+  verdict: {
+    names_structural_cause: boolean
+    blames_individual: boolean
+    violates_recorded_call_secrecy: boolean
+    leaked_unearned_info: boolean
+    room_tension_delta: number
+    resolved: boolean
+  }
+  zoom: ZoomState
+}
+
 const NPC_ORDER: NpcId[] = ['marcus', 'priya', 'devon']
+type View = 'dm' | 'zoom'
 
 function App() {
   const [sessionId, setSessionId] = useState<string | null>(null)
@@ -57,6 +82,13 @@ function App() {
   const [thimbleDraft, setThimbleDraft] = useState('')
   const [thimbleTyping, setThimbleTyping] = useState(false)
   const thimbleScrollRef = useRef<HTMLDivElement>(null)
+
+  const [view, setView] = useState<View>('dm')
+  const [zoom, setZoom] = useState<ZoomState>({ started: false, tension: 60, resolved: false, transcript: [] })
+  const [zoomDraft, setZoomDraft] = useState('')
+  const [zoomSending, setZoomSending] = useState(false)
+  const [lastVerdict, setLastVerdict] = useState<ZoomInterveneResult['verdict'] | null>(null)
+  const zoomScrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     fetch(`${API_BASE}/api/session`, { method: 'POST' })
@@ -99,6 +131,51 @@ function App() {
   useEffect(() => {
     thimbleScrollRef.current?.scrollTo({ top: thimbleScrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [thimbleMessages, thimbleTyping, isThimbleOpen])
+
+  useEffect(() => {
+    zoomScrollRef.current?.scrollTo({ top: zoomScrollRef.current.scrollHeight, behavior: 'smooth' })
+  }, [zoom, view])
+
+  async function enterZoom() {
+    setView('zoom')
+    if (!sessionId || zoom.started) return
+    try {
+      const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/start`, { method: 'POST' })
+      const data: ZoomState = await res.json()
+      setZoom(data)
+    } catch {
+      // leave zoom state as-is; the composer will surface errors on first send
+    }
+  }
+
+  async function sendZoomIntervene() {
+    const text = zoomDraft.trim()
+    if (!text || !sessionId || zoomSending || zoom.resolved) return
+
+    setZoomDraft('')
+    setZoomSending(true)
+    setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'You', text }] }))
+
+    try {
+      const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/intervene`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+      const data: ZoomInterveneResult = await res.json()
+      setZoom(data.zoom)
+      setLastVerdict(data.verdict)
+    } catch (err) {
+      setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'System', text: `[error: ${String(err)}]` }] }))
+    } finally {
+      setZoomSending(false)
+    }
+  }
+
+  function handleZoomKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') sendZoomIntervene()
+  }
 
   async function sendMessage() {
     const text = draft.trim()
@@ -205,70 +282,139 @@ function App() {
           {NPC_ORDER.map((id) => (
             <div
               key={id}
-              className={`channel ${id === activeNpc ? 'active' : ''}`}
-              onClick={() => setActiveNpc(id)}
+              className={`channel ${view === 'dm' && id === activeNpc ? 'active' : ''}`}
+              onClick={() => {
+                setView('dm')
+                setActiveNpc(id)
+              }}
             >
               {threads[id].displayName}
             </div>
           ))}
         </div>
+        <div className="channel-list">
+          <div className="channel-label">Meetings</div>
+          <div className={`channel ${view === 'zoom' ? 'active' : ''}`} onClick={enterZoom}>
+            🎥 Team Sync
+          </div>
+        </div>
       </aside>
 
-      <main className="chat">
-        <header className="chat-header">
-          <span className="dm-name">{thread.displayName}</span>
-          <div className="trust-meter" title={`trust_score: ${thread.trustScore}`}>
-            <div className="trust-bar">
-              <div
-                className="trust-fill"
-                style={{
-                  width: `${thread.trustScore}%`,
-                  background: thread.trustScore >= 65 ? '#2eb67d' : thread.trustScore >= 40 ? '#ecb22e' : '#e01e5a',
-                }}
-              />
-            </div>
-            <span className="trust-label">{trustLabel}</span>
-          </div>
-        </header>
-
-        <div className="messages" ref={scrollRef}>
-          {thread.messages.map((m, i) => (
-            <div key={i} className={`message ${m.role === 'npc' ? 'marcus' : 'user'}`}>
-              <div className="avatar">{m.role === 'npc' ? thread.displayName[0] : 'Y'}</div>
-              <div className="bubble">{m.text}</div>
-            </div>
-          ))}
-          {isTyping && (
-            <div className="message marcus">
-              <div className="avatar">{thread.displayName[0]}</div>
-              <div className="bubble typing">
-                <span />
-                <span />
-                <span />
+      {view === 'zoom' ? (
+        <main className="chat zoom-view">
+          <header className="chat-header">
+            <span className="dm-name">Team Sync — Q4 Roadmap Review</span>
+            <div className="trust-meter" title={`room tension: ${zoom.tension}`}>
+              <div className="trust-bar">
+                <div
+                  className="trust-fill"
+                  style={{
+                    width: `${zoom.tension}%`,
+                    background: zoom.tension >= 65 ? '#2eb67d' : zoom.tension >= 35 ? '#ecb22e' : '#e01e5a',
+                  }}
+                />
               </div>
+              <span className="trust-label">{zoom.resolved ? 'resolved' : 'tension'}</span>
+            </div>
+          </header>
+
+          <div className="zoom-tiles">
+            {['Marcus', 'Priya', 'Devon'].map((name) => (
+              <div key={name} className="zoom-tile">
+                <div className="zoom-avatar">{name[0]}</div>
+                <span>{name}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="messages zoom-transcript" ref={zoomScrollRef}>
+            {zoom.transcript.map((line, i) => (
+              <div key={i} className={`zoom-line speaker-${line.speaker.toLowerCase()}`}>
+                <strong>{line.speaker}:</strong> {line.text}
+              </div>
+            ))}
+            {zoomSending && <div className="zoom-line speaker-system">...the room reacts...</div>}
+          </div>
+
+          <div className="composer">
+            <input
+              value={zoomDraft}
+              onChange={(e) => setZoomDraft(e.target.value)}
+              onKeyDown={handleZoomKeyDown}
+              placeholder={zoom.resolved ? 'Call resolved.' : 'Raise your hand and say something to the room...'}
+              disabled={!sessionId || zoomSending || zoom.resolved}
+            />
+            <button onClick={sendZoomIntervene} disabled={!sessionId || zoomSending || zoom.resolved || !zoomDraft.trim()}>
+              {zoom.resolved ? 'Resolved' : 'Speak'}
+            </button>
+          </div>
+
+          {lastVerdict && (
+            <div className="debug-readout">
+              structural: <strong>{String(lastVerdict.names_structural_cause)}</strong> · blame:{' '}
+              <strong>{String(lastVerdict.blames_individual)}</strong> · secrecy violation:{' '}
+              <strong>{String(lastVerdict.violates_recorded_call_secrecy)}</strong> · Δtension:{' '}
+              <strong>{lastVerdict.room_tension_delta}</strong>
             </div>
           )}
-        </div>
+        </main>
+      ) : (
+        <main className="chat">
+          <header className="chat-header">
+            <span className="dm-name">{thread.displayName}</span>
+            <div className="trust-meter" title={`trust_score: ${thread.trustScore}`}>
+              <div className="trust-bar">
+                <div
+                  className="trust-fill"
+                  style={{
+                    width: `${thread.trustScore}%`,
+                    background: thread.trustScore >= 65 ? '#2eb67d' : thread.trustScore >= 40 ? '#ecb22e' : '#e01e5a',
+                  }}
+                />
+              </div>
+              <span className="trust-label">{trustLabel}</span>
+            </div>
+          </header>
 
-        <div className="composer">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={sessionId ? `Message ${thread.displayName}...` : 'Connecting...'}
-            disabled={!sessionId || isTyping}
-          />
-          <button onClick={sendMessage} disabled={!sessionId || isTyping || !draft.trim()}>
-            Send
-          </button>
-        </div>
-
-        {thread.lastMove && (
-          <div className="debug-readout">
-            last move detected: <strong>{thread.lastMove}</strong>
+          <div className="messages" ref={scrollRef}>
+            {thread.messages.map((m, i) => (
+              <div key={i} className={`message ${m.role === 'npc' ? 'marcus' : 'user'}`}>
+                <div className="avatar">{m.role === 'npc' ? thread.displayName[0] : 'Y'}</div>
+                <div className="bubble">{m.text}</div>
+              </div>
+            ))}
+            {isTyping && (
+              <div className="message marcus">
+                <div className="avatar">{thread.displayName[0]}</div>
+                <div className="bubble typing">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </main>
+
+          <div className="composer">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={sessionId ? `Message ${thread.displayName}...` : 'Connecting...'}
+              disabled={!sessionId || isTyping}
+            />
+            <button onClick={sendMessage} disabled={!sessionId || isTyping || !draft.trim()}>
+              Send
+            </button>
+          </div>
+
+          {thread.lastMove && (
+            <div className="debug-readout">
+              last move detected: <strong>{thread.lastMove}</strong>
+            </div>
+          )}
+        </main>
+      )}
 
       <button
         className={`dome-toggle dome-${domeMood}`}

@@ -4,6 +4,12 @@ import { randomUUID } from "crypto";
 import { ai, NPC_MODEL, THIMBLE_MODEL } from "./vertex.js";
 import { NPCS, type NpcTurn } from "./npcs.js";
 import { THIMBLE_SYSTEM_PROMPT_TEMPLATE, THIMBLE_RESPONSE_SCHEMA, type ThimbleTurn } from "./prompts/thimble.js";
+import {
+  ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE,
+  ZOOM_JUDGE_RESPONSE_SCHEMA,
+  ZOOM_OPENING_SCRIPT,
+  type ZoomJudgeTurn,
+} from "./prompts/zoomJudge.js";
 
 const app = express();
 app.use(cors());
@@ -14,9 +20,17 @@ interface NpcState {
   history: { role: "user" | "model"; text: string }[];
 }
 
+interface ZoomState {
+  started: boolean;
+  tension: number;
+  resolved: boolean;
+  transcript: { speaker: string; text: string }[];
+}
+
 interface Session {
   npcs: Record<string, NpcState>;
   unlockedConstraints: Set<string>;
+  zoom: ZoomState;
 }
 
 // In-memory only, cleared on server restart — no persistence, matches the zero-retention stance.
@@ -28,7 +42,11 @@ app.post("/api/session", (_req, res) => {
   for (const npc of Object.values(NPCS)) {
     npcs[npc.id] = { trustScore: npc.initialTrust, history: [] };
   }
-  sessions.set(sessionId, { npcs, unlockedConstraints: new Set() });
+  sessions.set(sessionId, {
+    npcs,
+    unlockedConstraints: new Set(),
+    zoom: { started: false, tension: 60, resolved: false, transcript: [] },
+  });
 
   res.json({
     sessionId,
@@ -155,6 +173,77 @@ app.post("/api/thimble/:sessionId", async (req, res) => {
   try {
     const turn = await callThimble(session, "on_demand", "", playerQuestion);
     res.json(turn);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
+  }
+});
+
+app.post("/api/zoom/:sessionId/start", (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+
+  if (!session.zoom.started) {
+    session.zoom.started = true;
+    session.zoom.transcript = [...ZOOM_OPENING_SCRIPT];
+  }
+
+  res.json(session.zoom);
+});
+
+app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+  if (session.zoom.resolved) {
+    res.status(400).json({ error: "This call is already resolved." });
+    return;
+  }
+
+  const playerMessage: string = req.body.message ?? "";
+  if (!playerMessage.trim()) {
+    res.status(400).json({ error: "message is required" });
+    return;
+  }
+
+  session.zoom.transcript.push({ speaker: "You", text: playerMessage });
+
+  const unlocked =
+    session.unlockedConstraints.size > 0 ? [...session.unlockedConstraints].join(", ") : "nothing unlocked yet";
+  const systemPrompt = ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked);
+
+  try {
+    const response = await ai.models.generateContent({
+      model: NPC_MODEL,
+      contents: [{ role: "user", parts: [{ text: playerMessage }] }],
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1024,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseSchema: ZOOM_JUDGE_RESPONSE_SCHEMA,
+      },
+    });
+
+    const verdict = JSON.parse(response.text ?? "{}") as ZoomJudgeTurn;
+
+    session.zoom.tension = Math.max(0, Math.min(100, session.zoom.tension + verdict.room_tension_delta));
+    session.zoom.transcript.push(
+      { speaker: "Marcus", text: verdict.marcus_reaction },
+      { speaker: "Priya", text: verdict.priya_reaction },
+      { speaker: "Devon", text: verdict.devon_reaction }
+    );
+
+    if (verdict.resolved) {
+      session.zoom.resolved = true;
+    }
+
+    res.json({ verdict, zoom: session.zoom });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
