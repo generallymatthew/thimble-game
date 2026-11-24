@@ -468,10 +468,12 @@ function App() {
         <main className="chat audio-call">
           <header className="call-topbar">
             <div className="call-topbar-left">
-              <span className="rec-dot" />
-              <span className="rec-label">Recording</span>
+              <span className="call-title">
+                <span className="rec-dot" />
+                Team Sync — Q4 Roadmap Review
+              </span>
+              <span className="call-subtitle">Agenda: get the roadmap sprint back on track</span>
             </div>
-            <span className="call-title">Team Sync — Q4 Roadmap Review</span>
             <span className="call-timer">{zoom.started ? formatCallTime(callSeconds) : '0:00'}</span>
           </header>
 
@@ -727,10 +729,12 @@ function App() {
         <main className="chat audio-call">
           <header className="call-topbar">
             <div className="call-topbar-left">
-              <span className="rec-dot playback-dot" />
-              <span className="rec-label">Playback</span>
+              <span className="call-title">
+                <span className="rec-dot playback-dot" />
+                Monday 4:10pm — Q4 Roadmap Review
+              </span>
+              <span className="call-subtitle">Playback — listen in on how this started</span>
             </div>
-            <span className="call-title">Monday 4:10pm — Q4 Roadmap Review</span>
             <span className="call-timer">
               {formatCallTime(recordingPosition)} / {formatCallTime(recordingDuration)}
             </span>

@@ -463,43 +463,45 @@ body {
 .call-topbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 14px;
-  padding: 14px 20px;
+  padding: 14px 24px;
   border-bottom: 1px solid rgba(246, 241, 231, 0.14);
 }
 
 .call-topbar-left {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .rec-dot {
-  width: 8px;
-  height: 8px;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #F3829A;
+  margin-right: 7px;
   animation: pulse 1.4s infinite ease-in-out;
 }
 
-.rec-label {
-  font-size: 11px;
-  color: #F3829A;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: 700;
-}
-
 .call-title {
-  flex: 1;
   font-weight: 800;
-  font-size: 15px;
+  font-size: 16px;
+  letter-spacing: -0.01em;
   color: #F6F1E7;
 }
 
+.call-subtitle {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(246, 241, 231, 0.6);
+}
+
 .call-timer {
-  font-size: 13px;
-  color: rgba(246, 241, 231, 0.65);
+  font-weight: 700;
+  font-size: 14px;
+  color: #F6F1E7;
   font-variant-numeric: tabular-nums;
 }
 
