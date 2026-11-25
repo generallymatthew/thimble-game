@@ -73,6 +73,15 @@ const PARTICIPANT_COLOR: Record<NpcId, string> = {
 }
 type View = 'dm' | 'zoom' | 'ticket' | 'recording' | 'people'
 
+function speakerColor(name: string) {
+  const key = name.toLowerCase()
+  if (key === 'you') return '#F3829A'
+  if (key === 'dana') return '#E9B949'
+  if (key === 'system' || key === 'room') return '#5C8676'
+  if (key === 'thimble') return '#A3CFE0'
+  return PARTICIPANT_COLOR[key as NpcId] ?? '#5C8676'
+}
+
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const GAME_START_MINUTES = 16 * 60 + 10 // Monday 4:10pm — right after the call that blew up
 const MEETING_MINUTES = GAME_START_MINUTES + 10 * 60 // Team Sync is pinned 10 hours out
@@ -127,7 +136,7 @@ function App() {
   const [thimbleTyping, setThimbleTyping] = useState(false)
   const thimbleScrollRef = useRef<HTMLDivElement>(null)
 
-  const [view, setView] = useState<View>('people')
+  const [view, setView] = useState<View>('zoom')
   const [zoom, setZoom] = useState<ZoomState>({ started: false, tension: 60, resolved: false, transcript: [] })
   const [zoomDraft, setZoomDraft] = useState('')
   const [zoomSending, setZoomSending] = useState(false)
@@ -138,10 +147,13 @@ function App() {
   const [handRaised, setHandRaised] = useState(false)
   const [meetingTab, setMeetingTab] = useState<'transcription' | 'chatHistory'>('transcription')
   const [openTileMenu, setOpenTileMenu] = useState<string | null>(null)
+  const [overlayPersonId, setOverlayPersonId] = useState<string | null>(null)
+  const [isPeopleOverlayOpen, setIsPeopleOverlayOpen] = useState(false)
+  const [isTicketOverlayOpen, setIsTicketOverlayOpen] = useState(false)
   const [mutedOthers, setMutedOthers] = useState<Record<string, boolean>>({})
   const zoomScrollRef = useRef<HTMLDivElement>(null)
 
-  const [gameMinutes, setGameMinutes] = useState(GAME_START_MINUTES)
+  const [gameMinutes, setGameMinutes] = useState(MEETING_MINUTES)
   const [clockTick, setClockTick] = useState(0)
   const [windCutscene, setWindCutscene] = useState<{ from: number; to: number } | null>(null)
 
@@ -186,6 +198,13 @@ function App() {
         )
       })
   }, [])
+
+  useEffect(() => {
+    if (view === 'zoom' && sessionId && !zoom.started) {
+      beginZoomSession()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, sessionId])
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
@@ -399,6 +418,7 @@ function App() {
 
   return (
     <div className="workspace">
+      {view !== 'zoom' && (
       <aside className="sidebar">
         <div className="workspace-name">Q4 Roadmap — incident</div>
         <div className="sidebar-clock" key={clockTick}>
@@ -441,6 +461,7 @@ function App() {
           </div>
         </div>
       </aside>
+      )}
 
       {view === 'people' ? (
         <main className="chat people-view">
@@ -474,21 +495,13 @@ function App() {
               </span>
               <span className="call-subtitle">Agenda: get the roadmap sprint back on track</span>
             </div>
-            <span className="call-timer">{zoom.started ? formatCallTime(callSeconds) : '0:00'}</span>
-          </header>
-
-          <div className="tension-strip" title={`room tension: ${zoom.tension}`}>
-            <div className="trust-bar">
-              <div
-                className="trust-fill"
-                style={{
-                  width: `${zoom.tension}%`,
-                  background: zoom.tension >= 65 ? '#5C8676' : zoom.tension >= 35 ? '#E9B949' : '#F3829A',
-                }}
-              />
+            <div className="call-topbar-right">
+              <span className="call-timer">{zoom.started ? formatCallTime(callSeconds) : '0:00'}</span>
+              <button className="end-meeting-btn" onClick={() => setView('people')}>
+                End meeting
+              </button>
             </div>
-            <span className="trust-label">{zoom.resolved ? 'resolved' : 'room tension'}</span>
-          </div>
+          </header>
 
           <div className="meeting-body">
             <div className="meeting-main">
@@ -498,19 +511,28 @@ function App() {
                   const color = PARTICIPANT_COLOR[id] ?? '#5C8676'
                   const isSpeaking = speakingName === name
                   const isMuted = !!mutedOthers[id]
+                  const title = PEOPLE.find((p) => p.id === id)?.title
                   return (
-                    <div key={id} className={`participant-tile ${isSpeaking ? 'speaking' : ''}`}>
+                    <div
+                      key={id}
+                      className={`participant-tile ${isSpeaking ? 'speaking' : ''}`}
+                      onClick={() => setOverlayPersonId(id)}
+                    >
                       <div className="participant-card">
                         <div className="participant-avatar" style={{ background: color, color: '#17372E' }}>
                           {name[0]}
                         </div>
                         <div className="participant-name">{name}</div>
+                        {title && <div className="participant-title">{title}</div>}
                         {isSpeaking && <div className="speaking-dot" />}
 
                         <button
                           className="tile-icon-btn overflow"
                           aria-label={`More options for ${name}`}
-                          onClick={() => setOpenTileMenu((m) => (m === id ? null : id))}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setOpenTileMenu((m) => (m === id ? null : id))
+                          }}
                         >
                           <svg width="13" height="13" viewBox="0 0 24 24" fill="#F6F1E7">
                             <circle cx="5" cy="12" r="1.8" />
@@ -522,7 +544,8 @@ function App() {
                         <button
                           className="tile-icon-btn chat"
                           aria-label={`Message ${name}`}
-                          onClick={() => {
+                          onClick={(e) => {
+                            e.stopPropagation()
                             setOpenTileMenu(null)
                             setView('dm')
                             setActiveNpc(id)
@@ -535,7 +558,7 @@ function App() {
                       </div>
 
                       {openTileMenu === id && (
-                        <div className="tile-menu">
+                        <div className="tile-menu" onClick={(e) => e.stopPropagation()}>
                           <button
                             onClick={() => {
                               setMutedOthers((m) => ({ ...m, [id]: !m[id] }))
@@ -599,7 +622,20 @@ function App() {
                     <path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8M8 11.5 6.5 10a1.6 1.6 0 0 0-2.3 2.2L8 17a5 5 0 0 0 4 2h2a5 5 0 0 0 5-5v-3" />
                   </svg>
                 </button>
-                <button className="icon-btn" aria-label="Leave meeting" disabled title="Not implemented — this is where you'd hang up">
+                <button
+                  className={`icon-btn ${isPeopleOverlayOpen ? 'active' : ''}`}
+                  aria-label="Who's who"
+                  title="Who's who"
+                  onClick={() => setIsPeopleOverlayOpen((o) => !o)}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </button>
+                <button className="icon-btn leave-btn" aria-label="Leave meeting" onClick={() => setView('people')}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6" />
                     <path d="M2 2l20 20" />
@@ -627,15 +663,25 @@ function App() {
                         key={i}
                         className={`caption-line speaker-${line.speaker.toLowerCase()} ${isLast ? 'caption-current' : 'caption-past'}`}
                       >
-                        <span className="caption-speaker">{line.speaker}</span>
-                        <span className="caption-text">{line.text}</span>
+                        <div className="caption-avatar" style={{ background: speakerColor(line.speaker) }}>
+                          {line.speaker[0]}
+                        </div>
+                        <div className="caption-bubble">
+                          <span className="caption-speaker">{line.speaker}</span>
+                          <span className="caption-text">{line.text}</span>
+                        </div>
                       </div>
                     )
                   })}
                   {zoomSending && (
                     <div className="caption-line caption-current speaker-system">
-                      <span className="caption-speaker">Room</span>
-                      <span className="caption-text">...reacting...</span>
+                      <div className="caption-avatar" style={{ background: speakerColor('Room') }}>
+                        R
+                      </div>
+                      <div className="caption-bubble">
+                        <span className="caption-speaker">Room</span>
+                        <span className="caption-text">...reacting...</span>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -644,12 +690,20 @@ function App() {
                   {thimbleMessages.length === 0 ? (
                     <div className="stage-empty">Past messages with Thimble appear here.</div>
                   ) : (
-                    thimbleMessages.map((m, i) => (
-                      <div key={i} className={`caption-line ${m.role === 'you' ? 'speaker-you' : ''}`}>
-                        <span className="caption-speaker">{m.role === 'you' ? 'You' : 'Thimble'}</span>
-                        <span className="caption-text">{m.text}</span>
-                      </div>
-                    ))
+                    thimbleMessages.map((m, i) => {
+                      const speaker = m.role === 'you' ? 'You' : 'Thimble'
+                      return (
+                        <div key={i} className={`caption-line ${m.role === 'you' ? 'speaker-you' : ''}`}>
+                          <div className="caption-avatar" style={{ background: speakerColor(speaker) }}>
+                            {speaker[0]}
+                          </div>
+                          <div className="caption-bubble">
+                            <span className="caption-speaker">{speaker}</span>
+                            <span className="caption-text">{m.text}</span>
+                          </div>
+                        </div>
+                      )
+                    })
                   )}
                 </div>
               )}
@@ -663,6 +717,7 @@ function App() {
                   </div>
                 </div>
               )}
+
 
               <div className="team-composer">
                 <input
@@ -680,6 +735,112 @@ function App() {
               </div>
             </div>
           </div>
+
+          {overlayPersonId && (
+            <div className="person-overlay" onClick={() => setOverlayPersonId(null)}>
+              {(() => {
+                const p = PEOPLE.find((person) => person.id === overlayPersonId)
+                if (!p) return null
+                return (
+                  <div className="onboarding-card person-overlay-card" onClick={(e) => e.stopPropagation()}>
+                    <div className="person-card">
+                      <div className="person-avatar">{p.name[0]}</div>
+                      <div className="person-info">
+                        <div className="person-head">
+                          <strong>{p.name}</strong>
+                          <span className="person-title">{p.title}</span>
+                        </div>
+                        <div className="person-team">{p.team}</div>
+                        <p className="person-relationship">{p.relationship}</p>
+                        <p className="person-what">{p.whatHappened}</p>
+                      </div>
+                    </div>
+                    <button className="onboarding-dismiss" onClick={() => setOverlayPersonId(null)}>
+                      Close
+                    </button>
+                  </div>
+                )
+              })()}
+            </div>
+          )}
+
+          {isPeopleOverlayOpen && (
+            <div className="person-overlay" onClick={() => setIsPeopleOverlayOpen(false)}>
+              <div className="onboarding-card people-overlay-card" onClick={(e) => e.stopPropagation()}>
+                <div className="chat-header" style={{ padding: '0 0 14px' }}>
+                  <span className="dm-name">Who's who</span>
+                </div>
+                <div className="people-body">
+                  {PEOPLE.map((p) => (
+                    <div key={p.id} className="person-card">
+                      <div className="person-avatar">{p.name[0]}</div>
+                      <div className="person-info">
+                        <div className="person-head">
+                          <strong>{p.name}</strong>
+                          <span className="person-title">{p.title}</span>
+                        </div>
+                        <div className="person-team">{p.team}</div>
+                        <p className="person-relationship">{p.relationship}</p>
+                        <p className="person-what">{p.whatHappened}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <button className="onboarding-dismiss" onClick={() => setIsPeopleOverlayOpen(false)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isTicketOverlayOpen && (
+            <div className="person-overlay" onClick={() => setIsTicketOverlayOpen(false)}>
+              <div className="onboarding-card ticket-overlay-card" onClick={(e) => e.stopPropagation()}>
+                <div className="chat-header" style={{ padding: '0 0 14px' }}>
+                  <span className="dm-name">
+                    {TICKET.key} <span className="ticket-status">{TICKET.status}</span>
+                  </span>
+                </div>
+                <div className="ticket-body" style={{ padding: 0 }}>
+                  <h2 className="ticket-title">{TICKET.title}</h2>
+                  <div className="ticket-meta">
+                    <span>
+                      Reporter <strong>{TICKET.reporter}</strong>
+                    </span>
+                    <span>
+                      Assignee <strong>{TICKET.assignee}</strong>
+                    </span>
+                  </div>
+                  <p className="ticket-description">{TICKET.description}</p>
+                  <div className="ticket-comments">
+                    <div className="ticket-comments-label">Comments ({TICKET.comments.length})</div>
+                    {TICKET.comments.map((c) => {
+                      const locked = c.requiresNpc && !unlockedNpcs.has(c.requiresNpc)
+                      return (
+                        <div key={c.id} className={`ticket-comment ${locked ? 'locked' : ''}`}>
+                          <div className="ticket-comment-avatar">{locked ? '🔒' : c.author[0]}</div>
+                          <div className="ticket-comment-body">
+                            <div className="ticket-comment-head">
+                              <strong>{locked ? '???' : c.author}</strong>
+                              <span className="ticket-comment-role">{locked ? 'locked' : c.role}</span>
+                            </div>
+                            <p>
+                              {locked
+                                ? `Locked — comment will surface once you understand why ${c.requiresNpc![0].toUpperCase()}${c.requiresNpc!.slice(1)} acted the way they did.`
+                                : c.body}
+                            </p>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+                <button className="onboarding-dismiss" onClick={() => setIsTicketOverlayOpen(false)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          )}
         </main>
       ) : view === 'ticket' ? (
         <main className="chat ticket-view">
@@ -860,55 +1021,58 @@ function App() {
         </main>
       )}
 
-      <button
-        className={`dome-toggle dome-${domeMood} ${isThimbleOpen ? 'thimble-open' : ''}`}
-        onClick={() => {
-          setIsThimbleOpen((o) => !o)
-          setHasUnread(false)
-        }}
-        title="Thimble"
-      >
-        <span className="dome-mouth" />
-        {hasUnread && !isThimbleOpen && <span className="dome-badge" />}
-      </button>
+      <aside className={`thimble-column ${isThimbleOpen ? 'open' : 'collapsed'}`}>
+        {isThimbleOpen ? (
+          <>
+            <header className="thimble-header">
+              <span className={`thimble-avatar dome-${domeMood}`} />
+              <span>Thimble</span>
+              <button className="thimble-collapse" onClick={() => setIsThimbleOpen(false)}>
+                ×
+              </button>
+            </header>
 
-      {isThimbleOpen && (
-        <aside className="thimble-drawer">
-          <header className="thimble-header">
-            <span>Chat with Thimble</span>
-            <button className="thimble-close" onClick={() => setIsThimbleOpen(false)}>
-              ×
-            </button>
-          </header>
+            <div className="thimble-messages" ref={thimbleScrollRef}>
+              {thimbleMessages.length === 0 && (
+                <div className="thimble-empty">
+                  Private sounding board — nobody in the workspace can see this. Ask if you're stuck.
+                </div>
+              )}
+              {thimbleMessages.map((m, i) => (
+                <div key={i} className={`thimble-message ${m.role}`}>
+                  {m.text}
+                </div>
+              ))}
+              {thimbleTyping && <div className="thimble-message thimble">...</div>}
+            </div>
 
-          <div className="thimble-messages" ref={thimbleScrollRef}>
-            {thimbleMessages.length === 0 && (
-              <div className="thimble-empty">
-                Private sounding board — nobody in the workspace can see this. Ask if you're stuck.
-              </div>
-            )}
-            {thimbleMessages.map((m, i) => (
-              <div key={i} className={`thimble-message ${m.role}`}>
-                {m.text}
-              </div>
-            ))}
-            {thimbleTyping && <div className="thimble-message thimble">...</div>}
-          </div>
-
-          <div className="composer">
-            <input
-              value={thimbleDraft}
-              onChange={(e) => setThimbleDraft(e.target.value)}
-              onKeyDown={handleThimbleKeyDown}
-              placeholder="Ask Thimble..."
-              disabled={thimbleTyping}
-            />
-            <button onClick={sendThimbleMessage} disabled={thimbleTyping || !thimbleDraft.trim()}>
-              Send
-            </button>
-          </div>
-        </aside>
-      )}
+            <div className="composer">
+              <input
+                value={thimbleDraft}
+                onChange={(e) => setThimbleDraft(e.target.value)}
+                onKeyDown={handleThimbleKeyDown}
+                placeholder="Ask Thimble..."
+                disabled={thimbleTyping}
+              />
+              <button onClick={sendThimbleMessage} disabled={thimbleTyping || !thimbleDraft.trim()}>
+                Send
+              </button>
+            </div>
+          </>
+        ) : (
+          <button
+            className="thimble-collapsed-btn"
+            onClick={() => {
+              setIsThimbleOpen(true)
+              setHasUnread(false)
+            }}
+            title="Thimble"
+          >
+            <span className={`thimble-avatar dome-${domeMood}`} />
+            {hasUnread && <span className="dome-badge" />}
+          </button>
+        )}
+      </aside>
 
       {windCutscene && (
         <div className="wind-cutscene">
@@ -947,7 +1111,7 @@ function App() {
                   Check <strong>Who's who</strong>, the <strong>{TICKET.key}</strong> ticket, and{' '}
                   <strong>Monday's call</strong> recording for context before you dive into DMs.
                 </li>
-                <li>Thimble (bottom right) is your private sounding board — it never spoils anything you haven't earned.</li>
+                <li>Thimble (right panel) is your private sounding board — it never spoils anything you haven't earned.</li>
                 <li>Time passes as you talk. Team Sync is pinned a fixed number of hours out, ready or not.</li>
               </ul>
             </div>
