@@ -157,6 +157,67 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+let cachedVoices: SpeechSynthesisVoice[] = []
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  const loadVoices = () => {
+    cachedVoices = window.speechSynthesis.getVoices()
+  }
+  loadVoices()
+  window.speechSynthesis.onvoiceschanged = loadVoices
+}
+
+// macOS ships joke/effect voices that sound like robots; never use them.
+const NOVELTY_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|junior|organ|pipe|ralph|superstar|trinoids|whisper|wobble|zarvox|fred|kathy|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/i
+
+function voiceQuality(v: SpeechSynthesisVoice) {
+  const n = v.name
+  if (/premium/i.test(n)) return 5
+  if (/enhanced|neural|natural|online/i.test(n)) return 4
+  if (/^google/i.test(n)) return 3
+  if (/samantha|daniel|karen|moira|tessa|serena|alex|ava|evan|zoe|tom|allison|susan/i.test(n)) return 2
+  return 1
+}
+
+function rankedVoices() {
+  return cachedVoices
+    .filter((v) => v.lang.toLowerCase().startsWith('en') && !NOVELTY_VOICES.test(v.name))
+    .sort((a, b) => voiceQuality(b) - voiceQuality(a))
+}
+
+const speakerVoiceIndex = new Map<string, number>()
+
+function voiceFor(speaker: string): SpeechSynthesisVoice | undefined {
+  const voices = rankedVoices()
+  if (voices.length === 0) return undefined
+  if (!speakerVoiceIndex.has(speaker)) speakerVoiceIndex.set(speaker, speakerVoiceIndex.size)
+  return voices[speakerVoiceIndex.get(speaker)! % voices.length]
+}
+
+function speakLine(speaker: string, text: string, enabled: boolean): Promise<void> {
+  if (!enabled || speaker === 'You' || speaker === 'System' || !('speechSynthesis' in window)) {
+    return sleep(1800)
+  }
+  return new Promise((resolve) => {
+    const utterance = new SpeechSynthesisUtterance(text)
+    const voice = voiceFor(speaker)
+    if (voice) utterance.voice = voice
+    if (voice) utterance.lang = voice.lang
+    utterance.pitch = 1
+    utterance.rate = 1
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      resolve()
+    }
+    utterance.onend = finish
+    utterance.onerror = finish
+    window.speechSynthesis.speak(utterance)
+    // Safety net in case the speech API never fires end/error on this browser.
+    setTimeout(finish, Math.max(2500, text.length * 70))
+  })
+}
+
 function describeGap(fromMinutes: number, toMinutes: number) {
   const diff = toMinutes - fromMinutes
   const hours = Math.floor(diff / 60)
@@ -217,6 +278,7 @@ function App() {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isMeetingSideOpen, setIsMeetingSideOpen] = useState(false)
+  const [voiceEnabled, setVoiceEnabled] = useState(true)
 
   const [recordingPlaying, setRecordingPlaying] = useState(false)
   const [recordingPosition, setRecordingPosition] = useState(0)
@@ -355,8 +417,8 @@ function App() {
       const fullTranscript = data.transcript
       setZoom({ ...data, transcript: [] })
       for (const line of fullTranscript) {
-        await sleep(1800)
         setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
+        await speakLine(line.speaker, line.text, voiceEnabled)
       }
     } catch {
       // leave zoom state as-is; the composer will surface errors on first send
@@ -399,8 +461,8 @@ function App() {
       const data: ZoomInterveneResult = await res.json()
       const newLines = data.zoom.transcript.slice(baseLength)
       for (const line of newLines) {
-        await sleep(1800)
         setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
+        await speakLine(line.speaker, line.text, voiceEnabled)
       }
       setZoom((z) => ({ ...z, tension: data.zoom.tension, resolved: data.zoom.resolved }))
       setLastVerdict(data.verdict)
@@ -424,8 +486,8 @@ function App() {
       const fullTranscript = data.transcript
       setRetro({ ...data, transcript: [] })
       for (const line of fullTranscript) {
-        await sleep(1800)
         setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
+        await speakLine(line.speaker, line.text, voiceEnabled)
       }
     } catch {
       // leave retro state as-is; the composer will surface errors on first send
@@ -459,8 +521,8 @@ function App() {
       const data: RetroInterveneResult = await res.json()
       const newLines = data.retro.transcript.slice(baseLength)
       for (const line of newLines) {
-        await sleep(1800)
         setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
+        await speakLine(line.speaker, line.text, voiceEnabled)
       }
       setRetro((r) => ({ ...r, phase: data.retro.phase, tension: data.retro.tension, resolved: data.retro.resolved }))
       setLastRetroVerdict(data.verdict)
@@ -505,8 +567,8 @@ function App() {
       const data: RetroInterveneResult = await res.json()
       const newLines = data.retro.transcript.slice(baseLength)
       for (const line of newLines) {
-        await sleep(1800)
         setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
+        await speakLine(line.speaker, line.text, voiceEnabled)
       }
       setRetro((r) => ({ ...r, phase: data.retro.phase, tension: data.retro.tension, resolved: data.retro.resolved }))
       setLastRetroVerdict(data.verdict)
@@ -761,10 +823,21 @@ function App() {
             </div>
             <div className="call-topbar-right">
               <span className="call-timer">{zoom.started ? formatCallTime(callSeconds) : '0:00'}</span>
+              <button
+                className="meeting-side-toggle-btn"
+                aria-label={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
+                title={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
+                onClick={() => {
+                  if (voiceEnabled) window.speechSynthesis.cancel()
+                  setVoiceEnabled((v) => !v)
+                }}
+              >
+                {voiceEnabled ? '🔊' : '🔇'}
+              </button>
               <button className="meeting-side-toggle-btn" aria-label="Show transcript" onClick={() => setIsMeetingSideOpen(true)}>
                 💬
               </button>
-              <button className="end-meeting-btn" onClick={() => setView('people')}>
+              <button className="end-meeting-btn" onClick={() => { window.speechSynthesis.cancel(); setView('people') }}>
                 End meeting
               </button>
             </div>
@@ -903,7 +976,7 @@ function App() {
                     <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                   </svg>
                 </button>
-                <button className="icon-btn leave-btn" aria-label="Leave meeting" onClick={() => setView('people')}>
+                <button className="icon-btn leave-btn" aria-label="Leave meeting" onClick={() => { window.speechSynthesis.cancel(); setView('people') }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6" />
                     <path d="M2 2l20 20" />
@@ -1133,10 +1206,21 @@ function App() {
                       ? '0:00'
                       : 'Live'}
               </span>
+              <button
+                className="meeting-side-toggle-btn"
+                aria-label={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
+                title={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
+                onClick={() => {
+                  if (voiceEnabled) window.speechSynthesis.cancel()
+                  setVoiceEnabled((v) => !v)
+                }}
+              >
+                {voiceEnabled ? '🔊' : '🔇'}
+              </button>
               <button className="meeting-side-toggle-btn" aria-label="Show transcript" onClick={() => setIsMeetingSideOpen(true)}>
                 💬
               </button>
-              <button className="end-meeting-btn" onClick={() => setView('people')}>
+              <button className="end-meeting-btn" onClick={() => { window.speechSynthesis.cancel(); setView('people') }}>
                 End meeting
               </button>
             </div>
