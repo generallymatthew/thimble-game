@@ -211,6 +211,9 @@ function App() {
   const [unlockedNpcs, setUnlockedNpcs] = useState<Set<NpcId>>(new Set())
   const [showOnboarding, setShowOnboarding] = useState(true)
 
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [isMeetingSideOpen, setIsMeetingSideOpen] = useState(false)
+
   const [recordingPlaying, setRecordingPlaying] = useState(false)
   const [recordingPosition, setRecordingPosition] = useState(0)
   const recordingDuration = RECORDING_SCRIPT[RECORDING_SCRIPT.length - 1].t + 6
@@ -599,7 +602,15 @@ function App() {
   return (
     <div className="workspace">
       {view !== 'zoom' && view !== 'retro' && (
-      <aside className="sidebar">
+        <button className="hamburger-btn" aria-label="Open menu" onClick={() => setIsSidebarOpen(true)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2.2" strokeLinecap="round">
+            <path d="M3 6h18M3 12h18M3 18h18" />
+          </svg>
+        </button>
+      )}
+      {isSidebarOpen && <div className="mobile-backdrop" onClick={() => setIsSidebarOpen(false)} />}
+      {view !== 'zoom' && view !== 'retro' && (
+      <aside className={`sidebar ${isSidebarOpen ? 'mobile-open' : ''}`} onClick={() => setIsSidebarOpen(false)}>
         <div className="workspace-name">Q4 Roadmap — incident</div>
         <div className="sidebar-clock" key={clockTick}>
           <MiniClock minutes={gameMinutes} />
@@ -695,12 +706,16 @@ function App() {
             </div>
             <div className="call-topbar-right">
               <span className="call-timer">{zoom.started ? formatCallTime(callSeconds) : '0:00'}</span>
+              <button className="meeting-side-toggle-btn" aria-label="Show transcript" onClick={() => setIsMeetingSideOpen(true)}>
+                💬
+              </button>
               <button className="end-meeting-btn" onClick={() => setView('people')}>
                 End meeting
               </button>
             </div>
           </header>
 
+          {isMeetingSideOpen && <div className="mobile-backdrop" onClick={() => setIsMeetingSideOpen(false)} />}
           <div className="meeting-body">
             <div className="meeting-main">
               <div className="participant-row">
@@ -842,13 +857,16 @@ function App() {
               </div>
             </div>
 
-            <div className="meeting-side">
+            <div className={`meeting-side ${isMeetingSideOpen ? 'mobile-open' : ''}`}>
               <div className="meeting-tabs">
                 <button className={meetingTab === 'transcription' ? 'active' : ''} onClick={() => setMeetingTab('transcription')}>
                   Transcription
                 </button>
                 <button className={meetingTab === 'chatHistory' ? 'active' : ''} onClick={() => setMeetingTab('chatHistory')}>
                   Chat History
+                </button>
+                <button className="meeting-side-close-btn" aria-label="Close transcript" onClick={() => setIsMeetingSideOpen(false)}>
+                  ×
                 </button>
               </div>
 
@@ -1060,12 +1078,16 @@ function App() {
                       ? '0:00'
                       : 'Live'}
               </span>
+              <button className="meeting-side-toggle-btn" aria-label="Show transcript" onClick={() => setIsMeetingSideOpen(true)}>
+                💬
+              </button>
               <button className="end-meeting-btn" onClick={() => setView('people')}>
                 End meeting
               </button>
             </div>
           </header>
 
+          {isMeetingSideOpen && <div className="mobile-backdrop" onClick={() => setIsMeetingSideOpen(false)} />}
           <div className="meeting-body">
             <div className="meeting-main">
               <div className="participant-row">
@@ -1116,7 +1138,10 @@ function App() {
               </div>
             </div>
 
-            <div className="meeting-side">
+            <div className={`meeting-side ${isMeetingSideOpen ? 'mobile-open' : ''}`}>
+              <button className="meeting-side-close-btn" aria-label="Close transcript" onClick={() => setIsMeetingSideOpen(false)}>
+                ×
+              </button>
               <div className="captions" ref={retroScrollRef}>
                 {retro.transcript.map((line, i) => (
                   <div key={i} className={`caption-line ${line.speaker === 'You' ? 'speaker-you' : ''}`}>
@@ -1392,6 +1417,7 @@ function App() {
         </main>
       )}
 
+      {isThimbleOpen && <div className="mobile-backdrop thimble-backdrop" onClick={() => setIsThimbleOpen(false)} />}
       <aside className={`thimble-column ${isThimbleOpen ? 'open' : 'collapsed'}`}>
         {isThimbleOpen ? (
           <>

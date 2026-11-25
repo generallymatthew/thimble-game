@@ -102,6 +102,53 @@ body {
   background: #17372E;
 }
 
+.hamburger-btn {
+  display: none;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #1E463A;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  cursor: pointer;
+}
+
+.meeting-side-toggle-btn {
+  display: none;
+  border: none;
+  background: rgba(246, 241, 231, 0.12);
+  color: #F6F1E7;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 15px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+.meeting-side-close-btn {
+  display: none;
+  flex: 0 0 auto !important;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 14px !important;
+  margin-left: auto;
+}
+
+.mobile-backdrop {
+  display: none;
+}
+
 .chat-header {
   display: flex;
   align-items: center;
@@ -1372,3 +1419,105 @@ body {
   cursor: pointer;
 }
 
+
+@media (max-width: 768px) {
+  .hamburger-btn {
+    display: flex;
+  }
+
+  .meeting-side-toggle-btn {
+    display: inline-flex;
+  }
+
+  .meeting-side-close-btn {
+    display: inline-block;
+  }
+
+  .mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 48;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 80vw;
+    max-width: 280px;
+    z-index: 49;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    box-shadow: 2px 0 24px rgba(0, 0, 0, 0.4);
+    padding-top: 56px;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+
+  .thimble-column.collapsed {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    width: 52px;
+    height: 52px;
+    min-height: 0;
+    border-left: none;
+    border-radius: 50%;
+    flex: none;
+    z-index: 49;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+    overflow: hidden;
+  }
+
+  .thimble-column.collapsed .thimble-collapsed-btn {
+    padding-top: 0;
+  }
+
+  .thimble-column.open {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 85vw;
+    max-width: 320px;
+    z-index: 50;
+    box-shadow: -2px 0 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .meeting-body {
+    position: relative;
+  }
+
+  .meeting-side {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 85vw;
+    max-width: 360px;
+    z-index: 49;
+    background: #17372E;
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+    box-shadow: -2px 0 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .meeting-side.mobile-open {
+    transform: translateX(0);
+  }
+
+  .participant-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 768px) {
+  .chat-header {
+    padding-left: 56px;
+  }
+}
