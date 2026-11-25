@@ -4,7 +4,7 @@ import { TICKET, RECORDING_SCRIPT, CONSTRAINT_TO_NPC, PEOPLE } from './content'
 
 const API_BASE = 'http://localhost:8787'
 
-type NpcId = 'marcus' | 'priya' | 'devon'
+type NpcId = 'marcus' | 'priya' | 'devon' | 'dev_manager' | 'dev_lead' | 'ux_designer' | 'copywriter'
 
 interface ChatMessage {
   role: 'user' | 'npc'
@@ -65,13 +65,54 @@ interface ZoomInterveneResult {
   zoom: ZoomState
 }
 
+interface RetroLine {
+  speaker: string
+  text: string
+  thimbleTrigger?: boolean
+}
+
+interface RetroState {
+  phase: 'not_started' | 'opening' | 'awaiting_intervene' | 'break' | 'wrapup' | 'resolved'
+  tension: number
+  resolved: boolean
+  transcript: RetroLine[]
+  danaReply: string | null
+}
+
+interface RetroVerdict {
+  validates_without_conceding: boolean
+  surfaces_managers_real_need: boolean
+  proposes_forward_mechanism: boolean
+  takes_a_side: boolean
+  leaked_unearned_info: boolean
+  room_tension_delta: number
+  resolved: boolean
+}
+
+interface RetroInterveneResult {
+  verdict: RetroVerdict
+  retro: RetroState
+}
+
 const NPC_ORDER: NpcId[] = ['marcus', 'priya', 'devon']
+const RETRO_NPC_ORDER: NpcId[] = ['dev_manager', 'dev_lead', 'ux_designer', 'copywriter']
 const PARTICIPANT_COLOR: Record<NpcId, string> = {
   marcus: '#3F6B5E',
   priya: '#F3829A',
   devon: '#E9B949',
+  dev_manager: '#3F6B5E',
+  dev_lead: '#F3829A',
+  ux_designer: '#E9B949',
+  copywriter: '#8E7CC3',
 }
-type View = 'dm' | 'zoom' | 'ticket' | 'recording' | 'people'
+const RETRO_SPEAKER_COLOR: Record<string, string> = {
+  'dev manager': '#3F6B5E',
+  'dev lead': '#F3829A',
+  'ux designer': '#E9B949',
+  copywriter: '#8E7CC3',
+  'your manager': '#C0544B',
+}
+type View = 'dm' | 'zoom' | 'retro' | 'ticket' | 'recording' | 'people'
 
 function speakerColor(name: string) {
   const key = name.toLowerCase()
@@ -79,6 +120,7 @@ function speakerColor(name: string) {
   if (key === 'dana') return '#E9B949'
   if (key === 'system' || key === 'room') return '#5C8676'
   if (key === 'thimble') return '#A3CFE0'
+  if (RETRO_SPEAKER_COLOR[key]) return RETRO_SPEAKER_COLOR[key]
   return PARTICIPANT_COLOR[key as NpcId] ?? '#5C8676'
 }
 
@@ -141,6 +183,15 @@ function App() {
   const [zoomDraft, setZoomDraft] = useState('')
   const [zoomSending, setZoomSending] = useState(false)
   const [lastVerdict, setLastVerdict] = useState<ZoomInterveneResult['verdict'] | null>(null)
+
+  const [retro, setRetro] = useState<RetroState>({ phase: 'not_started', tension: 60, resolved: false, transcript: [], danaReply: null })
+  const [retroDraft, setRetroDraft] = useState('')
+  const [retroSending, setRetroSending] = useState(false)
+  const [lastRetroVerdict, setLastRetroVerdict] = useState<RetroVerdict | null>(null)
+  const [retroThimbleFired, setRetroThimbleFired] = useState(false)
+  const [danaDraft, setDanaDraft] = useState('')
+  const [danaSending, setDanaSending] = useState(false)
+  const retroScrollRef = useRef<HTMLDivElement>(null)
   const [callSeconds, setCallSeconds] = useState(0)
   const [speakingName, setSpeakingName] = useState<string | null>(null)
   const [isMicOpen, setIsMicOpen] = useState(false)
@@ -171,7 +222,7 @@ function App() {
       .then((data) => {
         setSessionId(data.sessionId)
         const initial: Record<string, NpcThread> = {}
-        for (const id of NPC_ORDER) {
+        for (const id of [...NPC_ORDER, ...RETRO_NPC_ORDER]) {
           const npc = data.npcs[id]
           initial[id] = {
             displayName: npc.displayName,
@@ -185,7 +236,7 @@ function App() {
       .catch(() => {
         setThreads(
           Object.fromEntries(
-            NPC_ORDER.map((id) => [
+            [...NPC_ORDER, ...RETRO_NPC_ORDER].map((id) => [
               id,
               {
                 displayName: id,
@@ -217,6 +268,24 @@ function App() {
   useEffect(() => {
     zoomScrollRef.current?.scrollTo({ top: zoomScrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [zoom, view])
+
+  useEffect(() => {
+    retroScrollRef.current?.scrollTo({ top: retroScrollRef.current.scrollHeight, behavior: 'smooth' })
+  }, [retro, view])
+
+  useEffect(() => {
+    if (retroThimbleFired) return
+    const trigger = retro.transcript.find((l) => l.thimbleTrigger)
+    if (!trigger) return
+    setDomeMood('alert_tension')
+    setThimbleMessages((m) => [
+      ...m,
+      { role: 'thimble', text: "Hey — I think you need to step in. These two are the tech leads, they need to land somewhere." },
+    ])
+    setIsThimbleOpen(true)
+    setHasUnread(false)
+    setRetroThimbleFired(true)
+  }, [retro.transcript, retroThimbleFired])
 
   useEffect(() => {
     if (view !== 'zoom' || !zoom.started || zoom.resolved) return
@@ -309,6 +378,117 @@ function App() {
 
   function handleZoomKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') sendZoomIntervene()
+  }
+
+  async function beginRetroSession() {
+    setView('retro')
+    if (!sessionId || retro.phase !== 'not_started') return
+    try {
+      const res = await fetch(`${API_BASE}/api/retro/${sessionId}/start`, { method: 'POST' })
+      const data: RetroState = await res.json()
+      setRetro(data)
+    } catch {
+      // leave retro state as-is; the composer will surface errors on first send
+    }
+  }
+
+  function enterRetro() {
+    if (view === 'retro') return
+    beginRetroSession()
+  }
+
+  async function sendRetroIntervene() {
+    const text = retroDraft.trim()
+    if (!text || !sessionId || retroSending || retro.phase !== 'awaiting_intervene') return
+
+    setRetroDraft('')
+    setRetroSending(true)
+    setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'You', text }] }))
+
+    try {
+      const res = await fetch(`${API_BASE}/api/retro/${sessionId}/intervene`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+      const data: RetroInterveneResult = await res.json()
+      setRetro(data.retro)
+      setLastRetroVerdict(data.verdict)
+    } catch (err) {
+      setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'System', text: `[error: ${String(err)}]` }] }))
+    } finally {
+      setRetroSending(false)
+    }
+  }
+
+  async function resumeRetro() {
+    if (!sessionId || retro.phase !== 'break') return
+    try {
+      const res = await fetch(`${API_BASE}/api/retro/${sessionId}/resume`, { method: 'POST' })
+      if (!res.ok) throw new Error(await res.text())
+      const data: RetroState = await res.json()
+      setRetro(data)
+    } catch (err) {
+      setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'System', text: `[error: ${String(err)}]` }] }))
+    }
+  }
+
+  async function sendRetroWrapup() {
+    const text = retroDraft.trim()
+    if (!text || !sessionId || retroSending || retro.phase !== 'wrapup') return
+
+    setRetroDraft('')
+    setRetroSending(true)
+    setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'You', text }] }))
+
+    try {
+      const res = await fetch(`${API_BASE}/api/retro/${sessionId}/wrapup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+      const data: RetroInterveneResult = await res.json()
+      setRetro(data.retro)
+      setLastRetroVerdict(data.verdict)
+    } catch (err) {
+      setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'System', text: `[error: ${String(err)}]` }] }))
+    } finally {
+      setRetroSending(false)
+    }
+  }
+
+  function handleRetroKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') {
+      if (retro.phase === 'awaiting_intervene') sendRetroIntervene()
+      else if (retro.phase === 'wrapup') sendRetroWrapup()
+    }
+  }
+
+  async function sendDanaMessage() {
+    const text = danaDraft.trim()
+    if (!text || !sessionId || danaSending || retro.phase !== 'resolved' || retro.danaReply) return
+
+    setDanaSending(true)
+    try {
+      const res = await fetch(`${API_BASE}/api/retro/${sessionId}/dana-message`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+      const data: { reply: string } = await res.json()
+      setRetro((r) => ({ ...r, danaReply: data.reply }))
+    } catch (err) {
+      setRetro((r) => ({ ...r, danaReply: `[error: ${String(err)}]` }))
+    } finally {
+      setDanaSending(false)
+    }
+  }
+
+  function handleDanaKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') sendDanaMessage()
   }
 
   async function sendMessage() {
@@ -418,7 +598,7 @@ function App() {
 
   return (
     <div className="workspace">
-      {view !== 'zoom' && (
+      {view !== 'zoom' && view !== 'retro' && (
       <aside className="sidebar">
         <div className="workspace-name">Q4 Roadmap — incident</div>
         <div className="sidebar-clock" key={clockTick}>
@@ -446,9 +626,27 @@ function App() {
           ))}
         </div>
         <div className="channel-list">
+          <div className="channel-label">Retro</div>
+          {RETRO_NPC_ORDER.map((id) => (
+            <div
+              key={id}
+              className={`channel ${view === 'dm' && id === activeNpc ? 'active' : ''}`}
+              onClick={() => {
+                setView('dm')
+                setActiveNpc(id)
+              }}
+            >
+              {threads[id].displayName}
+            </div>
+          ))}
+        </div>
+        <div className="channel-list">
           <div className="channel-label">Meetings</div>
           <div className={`channel ${view === 'zoom' ? 'active' : ''}`} onClick={enterZoom}>
             🎥 Team Sync
+          </div>
+          <div className={`channel ${view === 'retro' ? 'active' : ''}`} onClick={enterRetro}>
+            🔄 Sprint Retro
           </div>
         </div>
         <div className="channel-list">
@@ -841,6 +1039,179 @@ function App() {
               </div>
             </div>
           )}
+        </main>
+      ) : view === 'retro' ? (
+        <main className="chat audio-call">
+          <header className="call-topbar">
+            <div className="call-topbar-left">
+              <span className="call-title">
+                <span className="rec-dot" />
+                Sprint Retro
+              </span>
+              <span className="call-subtitle">Agenda: why we missed committed points, three sprints running</span>
+            </div>
+            <div className="call-topbar-right">
+              <span className="call-timer">
+                {retro.phase === 'break'
+                  ? 'On hold'
+                  : retro.phase === 'resolved'
+                    ? 'Ended'
+                    : retro.phase === 'not_started'
+                      ? '0:00'
+                      : 'Live'}
+              </span>
+              <button className="end-meeting-btn" onClick={() => setView('people')}>
+                End meeting
+              </button>
+            </div>
+          </header>
+
+          <div className="meeting-body">
+            <div className="meeting-main">
+              <div className="participant-row">
+                {RETRO_NPC_ORDER.map((id) => {
+                  const name = threads[id].displayName
+                  const color = PARTICIPANT_COLOR[id] ?? '#5C8676'
+                  const title = PEOPLE.find((p) => p.id === id)?.title
+                  return (
+                    <div key={id} className="participant-tile" onClick={() => setOverlayPersonId(id)}>
+                      <div className="participant-card">
+                        <div className="participant-avatar" style={{ background: color, color: '#17372E' }}>
+                          {name[0]}
+                        </div>
+                        <div className="participant-name">{name}</div>
+                        {title && <div className="participant-title">{title}</div>}
+                        <button
+                          className="tile-icon-btn chat"
+                          aria-label={`Message ${name}`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setView('dm')
+                            setActiveNpc(id)
+                          }}
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="stage">
+                {retro.phase === 'break' ? (
+                  <div className="stage-empty">Meeting on hold — DM whoever you want to talk to, then resume.</div>
+                ) : retro.phase === 'resolved' ? (
+                  <div className="stage-empty">Retro ended.</div>
+                ) : retro.phase === 'not_started' ? (
+                  <div className="stage-empty">Waiting for the call to start…</div>
+                ) : (
+                  <div className="stage-empty">Call in progress…</div>
+                )}
+                <div className="self-tile">
+                  <div className="self-avatar">You</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="meeting-side">
+              <div className="captions" ref={retroScrollRef}>
+                {retro.transcript.map((line, i) => (
+                  <div key={i} className={`caption-line ${line.speaker === 'You' ? 'speaker-you' : ''}`}>
+                    <div className="caption-avatar" style={{ background: speakerColor(line.speaker) }}>
+                      {line.speaker[0]}
+                    </div>
+                    <div className="caption-bubble">
+                      <span className="caption-speaker">{line.speaker}</span>
+                      <span className="caption-text">{line.text}</span>
+                    </div>
+                  </div>
+                ))}
+                {retroSending && (
+                  <div className="caption-line speaker-system">
+                    <div className="caption-avatar" style={{ background: speakerColor('Room') }}>
+                      R
+                    </div>
+                    <div className="caption-bubble">
+                      <span className="caption-speaker">Room</span>
+                      <span className="caption-text">...reacting...</span>
+                    </div>
+                  </div>
+                )}
+                {retro.phase === 'resolved' && retro.danaReply && (
+                  <div className="caption-line">
+                    <div className="caption-avatar" style={{ background: speakerColor('Dana') }}>
+                      D
+                    </div>
+                    <div className="caption-bubble">
+                      <span className="caption-speaker">Dana</span>
+                      <span className="caption-text">{retro.danaReply}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {lastRetroVerdict && (
+                <div className="decisions-strip">
+                  <div className="decisions-label">Last read</div>
+                  <div style={{ fontSize: 12 }}>
+                    validated without conceding: <strong>{String(lastRetroVerdict.validates_without_conceding)}</strong> ·
+                    Δtension <strong>{lastRetroVerdict.room_tension_delta}</strong>
+                  </div>
+                </div>
+              )}
+
+              {retro.phase === 'break' ? (
+                <div className="team-composer">
+                  <button onClick={resumeRetro} style={{ width: '100%' }}>
+                    Resume meeting
+                  </button>
+                </div>
+              ) : retro.phase === 'resolved' ? (
+                <div className="team-composer">
+                  <input
+                    value={danaDraft}
+                    onChange={(e) => setDanaDraft(e.target.value)}
+                    onKeyDown={handleDanaKeyDown}
+                    placeholder={retro.danaReply ? 'Sent to Dana.' : 'Message Dana — summarize your strategy…'}
+                    disabled={!sessionId || danaSending || !!retro.danaReply}
+                  />
+                  <button onClick={sendDanaMessage} disabled={!sessionId || danaSending || !!retro.danaReply || !danaDraft.trim()}>
+                    Send
+                  </button>
+                </div>
+              ) : (
+                <div className="team-composer">
+                  <input
+                    value={retroDraft}
+                    onChange={(e) => setRetroDraft(e.target.value)}
+                    onKeyDown={handleRetroKeyDown}
+                    placeholder={
+                      retro.phase === 'awaiting_intervene'
+                        ? 'Say something to the room…'
+                        : retro.phase === 'wrapup'
+                          ? 'Wrap up the retro…'
+                          : 'Waiting…'
+                    }
+                    disabled={!sessionId || retroSending || (retro.phase !== 'awaiting_intervene' && retro.phase !== 'wrapup')}
+                  />
+                  <button
+                    onClick={retro.phase === 'wrapup' ? sendRetroWrapup : sendRetroIntervene}
+                    disabled={
+                      !sessionId ||
+                      retroSending ||
+                      (retro.phase !== 'awaiting_intervene' && retro.phase !== 'wrapup') ||
+                      !retroDraft.trim()
+                    }
+                  >
+                    Send
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </main>
       ) : view === 'ticket' ? (
         <main className="chat ticket-view">

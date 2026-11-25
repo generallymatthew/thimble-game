@@ -1,4 +1,4 @@
-export type NpcId = 'marcus' | 'priya' | 'devon'
+export type NpcId = 'marcus' | 'priya' | 'devon' | 'dev_manager' | 'dev_lead' | 'ux_designer' | 'copywriter'
 
 export const CONSTRAINT_TO_NPC: Record<string, NpcId> = {
   soc2_key_rotation: 'marcus',
@@ -7,6 +7,13 @@ export const CONSTRAINT_TO_NPC: Record<string, NpcId> = {
   headcount_freeze_risk: 'priya',
   pagerduty_reorg_breakage: 'devon',
   skiplevel_fear: 'devon',
+  upward_predictability_pressure: 'dev_manager',
+  no_other_signal: 'dev_manager',
+  estimation_padding_risk: 'dev_lead',
+  judgment_under_fire: 'dev_lead',
+  prior_team_estimate_collapse: 'ux_designer',
+  not_textbook_neutral: 'ux_designer',
+  launch_deadline_squeeze: 'copywriter',
 }
 
 export interface TicketComment {
@@ -117,6 +124,38 @@ export const PEOPLE: Person[] = [
     team: 'Platform / Infra (new org, reports up a different chain since the reorg)',
     relationship: 'Was on-call during a related outage the night before.',
     whatHappened: "Camera off almost the whole call. When asked directly, said 'nothing to add' and went quiet.",
+  },
+  {
+    id: 'dev_manager',
+    name: 'Dev Manager',
+    title: 'Engineering Manager',
+    team: 'Eng',
+    relationship: "Runs the sprint retro, reports delivery predictability up his own chain.",
+    whatHappened: "Opened the retro by pointing out three straight sprints of missed committed points. Didn't concede ground when pushed back on.",
+  },
+  {
+    id: 'dev_lead',
+    name: 'Dev Lead',
+    title: 'Tech Lead',
+    team: 'Eng',
+    relationship: "Owns estimation for the team, writes and reviews most of the code himself.",
+    whatHappened: "Pushed back hard on tying points to time, then muted his mic and turned his camera off when it got personal.",
+  },
+  {
+    id: 'ux_designer',
+    name: 'UX Designer',
+    title: 'Product Designer',
+    team: 'Design',
+    relationship: "Sits in on retros, has strong opinions on agile process.",
+    whatHappened: "Jumped in to defend the Dev Lead on agile-process grounds. Didn't back down when the Dev Manager stayed unconvinced.",
+  },
+  {
+    id: 'copywriter',
+    name: 'Copywriter',
+    title: 'Copywriter',
+    team: 'Marketing',
+    relationship: "Needs sign-off on launch copy, unrelated to the retro.",
+    whatHappened: "Interrupted the retro mid-argument asking for approval. Landed flat — the room didn't respond.",
   },
 ]
 

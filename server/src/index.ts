@@ -10,6 +10,13 @@ import {
   ZOOM_OPENING_SCRIPT,
   type ZoomJudgeTurn,
 } from "./prompts/zoomJudge.js";
+import {
+  RETRO_JUDGE_SYSTEM_PROMPT_TEMPLATE,
+  RETRO_JUDGE_RESPONSE_SCHEMA,
+  RETRO_OPENING_SCRIPT,
+  RETRO_AFTERMATH_SCRIPT,
+  type RetroJudgeTurn,
+} from "./prompts/retroJudge.js";
 
 const app = express();
 app.use(cors());
@@ -27,10 +34,25 @@ interface ZoomState {
   transcript: { speaker: string; text: string }[];
 }
 
+interface RetroLine {
+  speaker: string;
+  text: string;
+  thimbleTrigger?: boolean;
+}
+
+interface RetroState {
+  phase: "not_started" | "opening" | "awaiting_intervene" | "break" | "wrapup" | "resolved";
+  tension: number;
+  resolved: boolean;
+  transcript: RetroLine[];
+  danaReply: string | null;
+}
+
 interface Session {
   npcs: Record<string, NpcState>;
   unlockedConstraints: Set<string>;
   zoom: ZoomState;
+  retro: RetroState;
 }
 
 // In-memory only, cleared on server restart — no persistence, matches the zero-retention stance.
@@ -46,6 +68,7 @@ app.post("/api/session", (_req, res) => {
     npcs,
     unlockedConstraints: new Set(),
     zoom: { started: false, tension: 60, resolved: false, transcript: [] },
+    retro: { phase: "not_started", tension: 60, resolved: false, transcript: [], danaReply: null },
   });
 
   res.json({
@@ -248,6 +271,168 @@ app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
     console.error(err);
     res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
   }
+});
+
+app.post("/api/retro/:sessionId/start", (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+
+  if (session.retro.phase === "not_started") {
+    session.retro.phase = "awaiting_intervene";
+    session.retro.transcript = [...RETRO_OPENING_SCRIPT];
+  }
+
+  res.json(session.retro);
+});
+
+app.post("/api/retro/:sessionId/intervene", async (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+  if (session.retro.phase !== "awaiting_intervene") {
+    res.status(400).json({ error: "Not awaiting an intervention right now." });
+    return;
+  }
+
+  const playerMessage: string = req.body.message ?? "";
+  if (!playerMessage.trim()) {
+    res.status(400).json({ error: "message is required" });
+    return;
+  }
+
+  session.retro.transcript.push({ speaker: "You", text: playerMessage });
+
+  const unlocked =
+    session.unlockedConstraints.size > 0 ? [...session.unlockedConstraints].join(", ") : "nothing unlocked yet";
+  const systemPrompt = RETRO_JUDGE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked);
+
+  try {
+    const response = await ai.models.generateContent({
+      model: NPC_MODEL,
+      contents: [{ role: "user", parts: [{ text: playerMessage }] }],
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1024,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseSchema: RETRO_JUDGE_RESPONSE_SCHEMA,
+      },
+    });
+
+    const verdict = JSON.parse(response.text ?? "{}") as RetroJudgeTurn;
+
+    session.retro.tension = Math.max(0, Math.min(100, session.retro.tension + verdict.room_tension_delta));
+    session.retro.transcript.push(
+      { speaker: "Dev Manager", text: verdict.dev_manager_reaction },
+      { speaker: "Dev Lead", text: verdict.dev_lead_reaction },
+      { speaker: "UX Designer", text: verdict.ux_designer_reaction },
+      ...RETRO_AFTERMATH_SCRIPT
+    );
+    session.retro.phase = "break";
+
+    res.json({ verdict, retro: session.retro });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
+  }
+});
+
+app.post("/api/retro/:sessionId/resume", (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+  if (session.retro.phase !== "break") {
+    res.status(400).json({ error: "The retro isn't on break right now." });
+    return;
+  }
+
+  session.retro.phase = "wrapup";
+  session.retro.transcript.push({ speaker: "System", text: "The call resumes after the break." });
+
+  res.json(session.retro);
+});
+
+app.post("/api/retro/:sessionId/wrapup", async (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+  if (session.retro.phase !== "wrapup") {
+    res.status(400).json({ error: "The retro isn't ready to wrap up right now." });
+    return;
+  }
+
+  const playerMessage: string = req.body.message ?? "";
+  if (!playerMessage.trim()) {
+    res.status(400).json({ error: "message is required" });
+    return;
+  }
+
+  session.retro.transcript.push({ speaker: "You", text: playerMessage });
+
+  const unlocked =
+    session.unlockedConstraints.size > 0 ? [...session.unlockedConstraints].join(", ") : "nothing unlocked yet";
+  const systemPrompt = RETRO_JUDGE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked);
+
+  try {
+    const response = await ai.models.generateContent({
+      model: NPC_MODEL,
+      contents: [{ role: "user", parts: [{ text: playerMessage }] }],
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1024,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseSchema: RETRO_JUDGE_RESPONSE_SCHEMA,
+      },
+    });
+
+    const verdict = JSON.parse(response.text ?? "{}") as RetroJudgeTurn;
+
+    session.retro.tension = Math.max(0, Math.min(100, session.retro.tension + verdict.room_tension_delta));
+    session.retro.transcript.push(
+      { speaker: "Dev Manager", text: verdict.dev_manager_reaction },
+      { speaker: "Dev Lead", text: verdict.dev_lead_reaction },
+      { speaker: "UX Designer", text: verdict.ux_designer_reaction },
+      { speaker: "System", text: "[retro ended]" }
+    );
+    session.retro.resolved = verdict.resolved;
+    session.retro.phase = "resolved";
+
+    res.json({ verdict, retro: session.retro });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
+  }
+});
+
+app.post("/api/retro/:sessionId/dana-message", (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+
+  const playerMessage: string = req.body.message ?? "";
+  if (!playerMessage.trim()) {
+    res.status(400).json({ error: "message is required" });
+    return;
+  }
+
+  const reply = session.retro.resolved
+    ? "Thanks for the update — sounds like you kept it from turning into a verdict on who's right. Good call looping me in."
+    : "Thanks for the update — I'll keep an eye on it. Let me know if it flares up again before the next retro.";
+  session.retro.danaReply = reply;
+
+  res.json({ reply });
 });
 
 const PORT = process.env.PORT ?? 8787;
