@@ -153,6 +153,10 @@ function handAngles(totalMinutes: number) {
   }
 }
 
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
 function describeGap(fromMinutes: number, toMinutes: number) {
   const diff = toMinutes - fromMinutes
   const hours = Math.floor(diff / 60)
@@ -298,11 +302,25 @@ function App() {
 
   useEffect(() => {
     const last = zoom.transcript[zoom.transcript.length - 1]
-    if (!last || last.speaker === 'System') return
+    if (!last || last.speaker === 'System') {
+      setSpeakingName(null)
+      return
+    }
     setSpeakingName(last.speaker)
     const t = setTimeout(() => setSpeakingName(null), 2200)
     return () => clearTimeout(t)
   }, [zoom.transcript.length])
+
+  useEffect(() => {
+    const last = retro.transcript[retro.transcript.length - 1]
+    if (!last || last.speaker === 'System') {
+      setSpeakingName(null)
+      return
+    }
+    setSpeakingName(last.speaker)
+    const t = setTimeout(() => setSpeakingName(null), 2200)
+    return () => clearTimeout(t)
+  }, [retro.transcript.length])
 
   useEffect(() => {
     if (!recordingPlaying) return
@@ -334,7 +352,12 @@ function App() {
     try {
       const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/start`, { method: 'POST' })
       const data: ZoomState = await res.json()
-      setZoom(data)
+      const fullTranscript = data.transcript
+      setZoom({ ...data, transcript: [] })
+      for (const line of fullTranscript) {
+        await sleep(1800)
+        setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
+      }
     } catch {
       // leave zoom state as-is; the composer will surface errors on first send
     }
@@ -360,7 +383,11 @@ function App() {
 
     setZoomDraft('')
     setZoomSending(true)
-    setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'You', text }] }))
+    let baseLength = 0
+    setZoom((z) => {
+      baseLength = z.transcript.length + 1
+      return { ...z, transcript: [...z.transcript, { speaker: 'You', text }] }
+    })
 
     try {
       const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/intervene`, {
@@ -370,7 +397,12 @@ function App() {
       })
       if (!res.ok) throw new Error(await res.text())
       const data: ZoomInterveneResult = await res.json()
-      setZoom(data.zoom)
+      const newLines = data.zoom.transcript.slice(baseLength)
+      for (const line of newLines) {
+        await sleep(1800)
+        setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
+      }
+      setZoom((z) => ({ ...z, tension: data.zoom.tension, resolved: data.zoom.resolved }))
       setLastVerdict(data.verdict)
     } catch (err) {
       setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'System', text: `[error: ${String(err)}]` }] }))
@@ -389,7 +421,12 @@ function App() {
     try {
       const res = await fetch(`${API_BASE}/api/retro/${sessionId}/start`, { method: 'POST' })
       const data: RetroState = await res.json()
-      setRetro(data)
+      const fullTranscript = data.transcript
+      setRetro({ ...data, transcript: [] })
+      for (const line of fullTranscript) {
+        await sleep(1800)
+        setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
+      }
     } catch {
       // leave retro state as-is; the composer will surface errors on first send
     }
@@ -406,7 +443,11 @@ function App() {
 
     setRetroDraft('')
     setRetroSending(true)
-    setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'You', text }] }))
+    let baseLength = 0
+    setRetro((r) => {
+      baseLength = r.transcript.length + 1
+      return { ...r, transcript: [...r.transcript, { speaker: 'You', text }] }
+    })
 
     try {
       const res = await fetch(`${API_BASE}/api/retro/${sessionId}/intervene`, {
@@ -416,7 +457,12 @@ function App() {
       })
       if (!res.ok) throw new Error(await res.text())
       const data: RetroInterveneResult = await res.json()
-      setRetro(data.retro)
+      const newLines = data.retro.transcript.slice(baseLength)
+      for (const line of newLines) {
+        await sleep(1800)
+        setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
+      }
+      setRetro((r) => ({ ...r, phase: data.retro.phase, tension: data.retro.tension, resolved: data.retro.resolved }))
       setLastRetroVerdict(data.verdict)
     } catch (err) {
       setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'System', text: `[error: ${String(err)}]` }] }))
@@ -443,7 +489,11 @@ function App() {
 
     setRetroDraft('')
     setRetroSending(true)
-    setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'You', text }] }))
+    let baseLength = 0
+    setRetro((r) => {
+      baseLength = r.transcript.length + 1
+      return { ...r, transcript: [...r.transcript, { speaker: 'You', text }] }
+    })
 
     try {
       const res = await fetch(`${API_BASE}/api/retro/${sessionId}/wrapup`, {
@@ -453,7 +503,12 @@ function App() {
       })
       if (!res.ok) throw new Error(await res.text())
       const data: RetroInterveneResult = await res.json()
-      setRetro(data.retro)
+      const newLines = data.retro.transcript.slice(baseLength)
+      for (const line of newLines) {
+        await sleep(1800)
+        setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
+      }
+      setRetro((r) => ({ ...r, phase: data.retro.phase, tension: data.retro.tension, resolved: data.retro.resolved }))
       setLastRetroVerdict(data.verdict)
     } catch (err) {
       setRetro((r) => ({ ...r, transcript: [...r.transcript, { speaker: 'System', text: `[error: ${String(err)}]` }] }))
@@ -1095,14 +1150,16 @@ function App() {
                   const name = threads[id].displayName
                   const color = PARTICIPANT_COLOR[id] ?? '#5C8676'
                   const title = PEOPLE.find((p) => p.id === id)?.title
+                  const isSpeaking = speakingName === name
                   return (
-                    <div key={id} className="participant-tile" onClick={() => setOverlayPersonId(id)}>
+                    <div key={id} className={`participant-tile ${isSpeaking ? 'speaking' : ''}`} onClick={() => setOverlayPersonId(id)}>
                       <div className="participant-card">
                         <div className="participant-avatar" style={{ background: color, color: '#17372E' }}>
                           {name[0]}
                         </div>
                         <div className="participant-name">{name}</div>
                         {title && <div className="participant-title">{title}</div>}
+                        {isSpeaking && <div className="speaking-dot" />}
                         <button
                           className="tile-icon-btn chat"
                           aria-label={`Message ${name}`}
@@ -1129,8 +1186,13 @@ function App() {
                   <div className="stage-empty">Retro ended.</div>
                 ) : retro.phase === 'not_started' ? (
                   <div className="stage-empty">Waiting for the call to start…</div>
+                ) : speakingName && speakingName !== 'You' ? (
+                  <div className="stage-speaker">
+                    <div className="stage-avatar">{speakingName[0]}</div>
+                    <div className="stage-pill">{speakingName} is speaking</div>
+                  </div>
                 ) : (
-                  <div className="stage-empty">Call in progress…</div>
+                  <div className="stage-empty">Waiting for someone to speak…</div>
                 )}
                 <div className="self-tile">
                   <div className="self-avatar">You</div>
