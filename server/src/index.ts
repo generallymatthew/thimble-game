@@ -3,6 +3,7 @@ import cors from "cors";
 import { randomUUID } from "crypto";
 import { ai, NPC_MODEL, THIMBLE_MODEL } from "./vertex.js";
 import { NPCS, type NpcTurn } from "./npcs.js";
+import { synthesize } from "./tts.js";
 import { THIMBLE_SYSTEM_PROMPT_TEMPLATE, THIMBLE_RESPONSE_SCHEMA, type ThimbleTurn } from "./prompts/thimble.js";
 import {
   ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE,
@@ -433,6 +434,20 @@ app.post("/api/retro/:sessionId/dana-message", (req, res) => {
   session.retro.danaReply = reply;
 
   res.json({ reply });
+});
+
+app.post("/api/tts", async (req, res) => {
+  const { speaker, text } = req.body ?? {};
+  if (typeof speaker !== "string" || typeof text !== "string" || !text.trim() || text.length > 1000) {
+    return res.status(400).json({ error: "speaker and text required" });
+  }
+  try {
+    const audio = await synthesize(speaker, text);
+    res.set("Content-Type", "audio/mpeg").send(audio);
+  } catch (err) {
+    console.error("TTS failed", err);
+    res.status(502).json({ error: "tts_failed" });
+  }
 });
 
 const PORT = process.env.PORT ?? 8787;

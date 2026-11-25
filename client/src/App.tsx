@@ -157,64 +157,59 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-let cachedVoices: SpeechSynthesisVoice[] = []
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  const loadVoices = () => {
-    cachedVoices = window.speechSynthesis.getVoices()
+const audioUrlCache = new Map<string, Promise<string | null>>()
+let currentAudio: HTMLAudioElement | null = null
+let voicesMuted = false
+
+function isSpoken(speaker: string, text: string) {
+  return speaker !== 'You' && speaker !== 'System' && !/^\[.*\]$/.test(text.trim())
+}
+
+function fetchLineAudio(speaker: string, text: string) {
+  const key = `${speaker}\n${text}`
+  let url = audioUrlCache.get(key)
+  if (!url) {
+    url = fetch(`${API_BASE}/api/tts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speaker, text }),
+    })
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((b) => (b ? URL.createObjectURL(b) : null))
+      .catch(() => null)
+    audioUrlCache.set(key, url)
   }
-  loadVoices()
-  window.speechSynthesis.onvoiceschanged = loadVoices
+  return url
 }
 
-// macOS ships joke/effect voices that sound like robots; never use them.
-const NOVELTY_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|junior|organ|pipe|ralph|superstar|trinoids|whisper|wobble|zarvox|fred|kathy|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley/i
-
-function voiceQuality(v: SpeechSynthesisVoice) {
-  const n = v.name
-  if (/premium/i.test(n)) return 5
-  if (/enhanced|neural|natural|online/i.test(n)) return 4
-  if (/^google/i.test(n)) return 3
-  if (/samantha|daniel|karen|moira|tessa|serena|alex|ava|evan|zoe|tom|allison|susan/i.test(n)) return 2
-  return 1
+function preloadLines(lines: { speaker: string; text: string }[]) {
+  for (const l of lines) if (isSpoken(l.speaker, l.text)) fetchLineAudio(l.speaker, l.text)
 }
 
-function rankedVoices() {
-  return cachedVoices
-    .filter((v) => v.lang.toLowerCase().startsWith('en') && !NOVELTY_VOICES.test(v.name))
-    .sort((a, b) => voiceQuality(b) - voiceQuality(a))
+function stopSpeech() {
+  currentAudio?.pause()
+  currentAudio = null
 }
 
-const speakerVoiceIndex = new Map<string, number>()
-
-function voiceFor(speaker: string): SpeechSynthesisVoice | undefined {
-  const voices = rankedVoices()
-  if (voices.length === 0) return undefined
-  if (!speakerVoiceIndex.has(speaker)) speakerVoiceIndex.set(speaker, speakerVoiceIndex.size)
-  return voices[speakerVoiceIndex.get(speaker)! % voices.length]
-}
-
-function speakLine(speaker: string, text: string, enabled: boolean): Promise<void> {
-  if (!enabled || speaker === 'You' || speaker === 'System' || !('speechSynthesis' in window)) {
-    return sleep(1800)
-  }
+async function speakLine(speaker: string, text: string): Promise<void> {
+  if (voicesMuted || !isSpoken(speaker, text)) return sleep(1800)
+  const url = await fetchLineAudio(speaker, text)
+  if (!url || voicesMuted) return sleep(1800)
   return new Promise((resolve) => {
-    const utterance = new SpeechSynthesisUtterance(text)
-    const voice = voiceFor(speaker)
-    if (voice) utterance.voice = voice
-    if (voice) utterance.lang = voice.lang
-    utterance.pitch = 1
-    utterance.rate = 1
+    const audio = new Audio(url)
+    currentAudio = audio
     let settled = false
     const finish = () => {
       if (settled) return
       settled = true
+      if (currentAudio === audio) currentAudio = null
       resolve()
     }
-    utterance.onend = finish
-    utterance.onerror = finish
-    window.speechSynthesis.speak(utterance)
-    // Safety net in case the speech API never fires end/error on this browser.
-    setTimeout(finish, Math.max(2500, text.length * 70))
+    audio.onended = finish
+    audio.onerror = finish
+    audio.onpause = finish
+    // Autoplay can be blocked before the first click; keep the pacing anyway.
+    audio.play().catch(() => sleep(1800).then(finish))
   })
 }
 
@@ -259,6 +254,8 @@ function App() {
   const retroScrollRef = useRef<HTMLDivElement>(null)
   const [callSeconds, setCallSeconds] = useState(0)
   const [speakingName, setSpeakingName] = useState<string | null>(null)
+  const zoomStartedRef = useRef(false)
+  const retroStartedRef = useRef(false)
   const [isMicOpen, setIsMicOpen] = useState(false)
   const [handRaised, setHandRaised] = useState(false)
   const [meetingTab, setMeetingTab] = useState<'transcription' | 'chatHistory'>('transcription')
@@ -369,6 +366,7 @@ function App() {
       return
     }
     setSpeakingName(last.speaker)
+    if (last.speaker !== 'You') return
     const t = setTimeout(() => setSpeakingName(null), 2200)
     return () => clearTimeout(t)
   }, [zoom.transcript.length])
@@ -380,6 +378,7 @@ function App() {
       return
     }
     setSpeakingName(last.speaker)
+    if (last.speaker !== 'You') return
     const t = setTimeout(() => setSpeakingName(null), 2200)
     return () => clearTimeout(t)
   }, [retro.transcript.length])
@@ -410,17 +409,21 @@ function App() {
 
   async function beginZoomSession() {
     setView('zoom')
-    if (!sessionId || zoom.started) return
+    if (!sessionId || zoom.started || zoomStartedRef.current) return
+    zoomStartedRef.current = true
     try {
       const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/start`, { method: 'POST' })
       const data: ZoomState = await res.json()
       const fullTranscript = data.transcript
       setZoom({ ...data, transcript: [] })
+      preloadLines(fullTranscript)
       for (const line of fullTranscript) {
         setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
-        await speakLine(line.speaker, line.text, voiceEnabled)
+        await speakLine(line.speaker, line.text)
       }
+      setSpeakingName(null)
     } catch {
+      zoomStartedRef.current = false
       // leave zoom state as-is; the composer will surface errors on first send
     }
   }
@@ -460,10 +463,12 @@ function App() {
       if (!res.ok) throw new Error(await res.text())
       const data: ZoomInterveneResult = await res.json()
       const newLines = data.zoom.transcript.slice(baseLength)
+      preloadLines(newLines)
       for (const line of newLines) {
         setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
-        await speakLine(line.speaker, line.text, voiceEnabled)
+        await speakLine(line.speaker, line.text)
       }
+      setSpeakingName(null)
       setZoom((z) => ({ ...z, tension: data.zoom.tension, resolved: data.zoom.resolved }))
       setLastVerdict(data.verdict)
     } catch (err) {
@@ -479,17 +484,21 @@ function App() {
 
   async function beginRetroSession() {
     setView('retro')
-    if (!sessionId || retro.phase !== 'not_started') return
+    if (!sessionId || retro.phase !== 'not_started' || retroStartedRef.current) return
+    retroStartedRef.current = true
     try {
       const res = await fetch(`${API_BASE}/api/retro/${sessionId}/start`, { method: 'POST' })
       const data: RetroState = await res.json()
       const fullTranscript = data.transcript
       setRetro({ ...data, transcript: [] })
+      preloadLines(fullTranscript)
       for (const line of fullTranscript) {
         setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
-        await speakLine(line.speaker, line.text, voiceEnabled)
+        await speakLine(line.speaker, line.text)
       }
+      setSpeakingName(null)
     } catch {
+      retroStartedRef.current = false
       // leave retro state as-is; the composer will surface errors on first send
     }
   }
@@ -520,10 +529,12 @@ function App() {
       if (!res.ok) throw new Error(await res.text())
       const data: RetroInterveneResult = await res.json()
       const newLines = data.retro.transcript.slice(baseLength)
+      preloadLines(newLines)
       for (const line of newLines) {
         setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
-        await speakLine(line.speaker, line.text, voiceEnabled)
+        await speakLine(line.speaker, line.text)
       }
+      setSpeakingName(null)
       setRetro((r) => ({ ...r, phase: data.retro.phase, tension: data.retro.tension, resolved: data.retro.resolved }))
       setLastRetroVerdict(data.verdict)
     } catch (err) {
@@ -566,10 +577,12 @@ function App() {
       if (!res.ok) throw new Error(await res.text())
       const data: RetroInterveneResult = await res.json()
       const newLines = data.retro.transcript.slice(baseLength)
+      preloadLines(newLines)
       for (const line of newLines) {
         setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
-        await speakLine(line.speaker, line.text, voiceEnabled)
+        await speakLine(line.speaker, line.text)
       }
+      setSpeakingName(null)
       setRetro((r) => ({ ...r, phase: data.retro.phase, tension: data.retro.tension, resolved: data.retro.resolved }))
       setLastRetroVerdict(data.verdict)
     } catch (err) {
@@ -824,11 +837,12 @@ function App() {
             <div className="call-topbar-right">
               <span className="call-timer">{zoom.started ? formatCallTime(callSeconds) : '0:00'}</span>
               <button
-                className="meeting-side-toggle-btn"
+                className="meeting-side-toggle-btn voice-toggle-btn"
                 aria-label={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
                 title={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
                 onClick={() => {
-                  if (voiceEnabled) window.speechSynthesis.cancel()
+                  voicesMuted = voiceEnabled
+                  if (voiceEnabled) stopSpeech()
                   setVoiceEnabled((v) => !v)
                 }}
               >
@@ -837,7 +851,7 @@ function App() {
               <button className="meeting-side-toggle-btn" aria-label="Show transcript" onClick={() => setIsMeetingSideOpen(true)}>
                 💬
               </button>
-              <button className="end-meeting-btn" onClick={() => { window.speechSynthesis.cancel(); setView('people') }}>
+              <button className="end-meeting-btn" onClick={() => { stopSpeech(); setView('people') }}>
                 End meeting
               </button>
             </div>
@@ -976,7 +990,7 @@ function App() {
                     <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                   </svg>
                 </button>
-                <button className="icon-btn leave-btn" aria-label="Leave meeting" onClick={() => { window.speechSynthesis.cancel(); setView('people') }}>
+                <button className="icon-btn leave-btn" aria-label="Leave meeting" onClick={() => { stopSpeech(); setView('people') }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6" />
                     <path d="M2 2l20 20" />
@@ -1207,11 +1221,12 @@ function App() {
                       : 'Live'}
               </span>
               <button
-                className="meeting-side-toggle-btn"
+                className="meeting-side-toggle-btn voice-toggle-btn"
                 aria-label={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
                 title={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
                 onClick={() => {
-                  if (voiceEnabled) window.speechSynthesis.cancel()
+                  voicesMuted = voiceEnabled
+                  if (voiceEnabled) stopSpeech()
                   setVoiceEnabled((v) => !v)
                 }}
               >
@@ -1220,7 +1235,7 @@ function App() {
               <button className="meeting-side-toggle-btn" aria-label="Show transcript" onClick={() => setIsMeetingSideOpen(true)}>
                 💬
               </button>
-              <button className="end-meeting-btn" onClick={() => { window.speechSynthesis.cancel(); setView('people') }}>
+              <button className="end-meeting-btn" onClick={() => { stopSpeech(); setView('people') }}>
                 End meeting
               </button>
             </div>

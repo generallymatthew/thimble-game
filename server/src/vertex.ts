@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 
-const PROJECT_ID = process.env.GCP_PROJECT_ID ?? "project-cda29313-2129-4061-bec";
+export const PROJECT_ID = process.env.GCP_PROJECT_ID ?? "project-cda29313-2129-4061-bec";
 const LOCATION = process.env.GCP_LOCATION ?? "global";
 
 // gemini-3.8-flash is the current GA Flash model on this project as of Nov 2026.

@@ -132,6 +132,10 @@ body {
   justify-content: center;
 }
 
+.meeting-side-toggle-btn.voice-toggle-btn {
+  display: inline-flex;
+}
+
 .meeting-side-close-btn {
   display: none;
   flex: 0 0 auto !important;
