@@ -1461,10 +1461,10 @@ body {
 
   .thimble-column.collapsed {
     position: fixed;
-    right: 16px;
-    bottom: 16px;
-    width: 52px;
-    height: 52px;
+    right: 12px;
+    bottom: 84px;
+    width: 46px;
+    height: 46px;
     min-height: 0;
     border-left: none;
     border-radius: 50%;
@@ -1519,5 +1519,29 @@ body {
 @media (max-width: 768px) {
   .chat-header {
     padding-left: 56px;
+  }
+}
+
+@media (max-width: 768px) {
+  .call-topbar-left {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .call-title {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .call-subtitle {
+    display: none;
+  }
+
+  .call-topbar-right {
+    flex-shrink: 0;
+    gap: 8px;
   }
 }
