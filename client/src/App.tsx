@@ -863,14 +863,15 @@ function App() {
               <div className="participant-row">
                 {NPC_ORDER.map((id) => {
                   const name = threads[id].displayName
+                  const onStage = speakingName === name
                   const color = PARTICIPANT_COLOR[id] ?? '#5C8676'
-                  const isSpeaking = speakingName === name
                   const isMuted = !!mutedOthers[id]
                   const title = PEOPLE.find((p) => p.id === id)?.title
                   return (
                     <div
                       key={id}
-                      className={`participant-tile ${isSpeaking ? 'speaking' : ''}`}
+                      className={`participant-tile ${onStage ? 'on-stage' : ''}`}
+                      aria-hidden={onStage}
                       onClick={() => setOverlayPersonId(id)}
                     >
                       <div className="participant-card">
@@ -879,7 +880,6 @@ function App() {
                         </div>
                         <div className="participant-name">{name}</div>
                         {title && <div className="participant-title">{title}</div>}
-                        {isSpeaking && <div className="speaking-dot" />}
 
                         <button
                           className="tile-icon-btn overflow"
@@ -1247,18 +1247,17 @@ function App() {
               <div className="participant-row">
                 {RETRO_NPC_ORDER.map((id) => {
                   const name = threads[id].displayName
+                  const onStage = speakingName === name
                   const color = PARTICIPANT_COLOR[id] ?? '#5C8676'
                   const title = PEOPLE.find((p) => p.id === id)?.title
-                  const isSpeaking = speakingName === name
                   return (
-                    <div key={id} className={`participant-tile ${isSpeaking ? 'speaking' : ''}`} onClick={() => setOverlayPersonId(id)}>
+                    <div key={id} className={`participant-tile ${onStage ? 'on-stage' : ''}`} aria-hidden={onStage} onClick={() => setOverlayPersonId(id)}>
                       <div className="participant-card">
                         <div className="participant-avatar" style={{ background: color, color: '#17372E' }}>
                           {name[0]}
                         </div>
                         <div className="participant-name">{name}</div>
                         {title && <div className="participant-title">{title}</div>}
-                        {isSpeaking && <div className="speaking-dot" />}
                         <button
                           className="tile-icon-btn chat"
                           aria-label={`Message ${name}`}

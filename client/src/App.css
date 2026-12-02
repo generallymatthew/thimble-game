@@ -617,8 +617,11 @@ body {
   cursor: pointer;
 }
 
-.participant-tile.speaking .participant-card {
-  border-color: #E9B949;
+/* The current speaker is shown on the main stage. Their tile keeps its
+   slot in the row (hidden) so the other tiles don't resize. */
+.participant-tile.on-stage {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .participant-avatar {
