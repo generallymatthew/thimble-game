@@ -1,0 +1,422 @@
+<title>Time-Skip Clock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root {
+    /* layout: three stacked demo cards, each with a trigger button and a clock that winds forward on click */
+    --bg: #1a1d29;
+    --panel: #221f2b;
+    --panel-2: #27232c;
+    --line: #322d3a;
+    --ink: #e4e2e6;
+    --ink-dim: #8b8794;
+    --accent: #2eb67d;
+    --accent-2: #ecb22e;
+    --font-display: 'Space Mono', 'SF Mono', monospace;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    margin: 0;
+    padding-block: 32px 60px;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+
+  .page {
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  .page-head {
+    margin-bottom: 36px;
+  }
+
+  .eyebrow {
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  h1 {
+    font-size: 26px;
+    margin: 8px 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .sub {
+    color: var(--ink-dim);
+    font-size: 14px;
+    max-width: 60ch;
+    line-height: 1.5;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 22px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 20px;
+    align-items: center;
+  }
+
+  @media (max-width: 640px) {
+    .card { grid-template-columns: 1fr; }
+  }
+
+  .card-info h2 {
+    font-size: 16px;
+    margin: 0 0 6px;
+  }
+
+  .card-info p {
+    font-size: 13px;
+    color: var(--ink-dim);
+    line-height: 1.55;
+    margin: 0 0 14px;
+    max-width: 48ch;
+  }
+
+  .play-btn {
+    background: var(--accent);
+    color: #0f1117;
+    border: none;
+    border-radius: 7px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .play-btn:active { transform: translateY(1px); }
+
+  .stage {
+    width: 220px;
+    height: 160px;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  /* --- Option A: analog clock, hands spin fast --- */
+  .clock-face {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    border: 2px solid var(--line);
+    position: relative;
+    background: radial-gradient(circle at 50% 40%, #2b2733, #221f2b 70%);
+  }
+
+  .tick {
+    position: absolute;
+    width: 2px;
+    height: 7px;
+    background: var(--ink-dim);
+    left: 50%;
+    top: 3px;
+    transform-origin: 1px 43px;
+    margin-left: -1px;
+  }
+
+  .hand {
+    position: absolute;
+    left: 50%;
+    bottom: 50%;
+    transform-origin: bottom center;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  .hand.hour { width: 4px; height: 24px; margin-left: -2px; background: var(--ink); }
+  .hand.minute { width: 3px; height: 34px; margin-left: -1.5px; background: var(--ink-dim); }
+
+  .hand.spin.hour { animation: spinHour 1.6s cubic-bezier(.2,.8,.3,1) forwards; }
+  .hand.spin.minute { animation: spinMinute 1.6s cubic-bezier(.2,.8,.3,1) forwards; }
+
+  @keyframes spinHour {
+    from { transform: rotate(var(--from-h, 0deg)); }
+    to { transform: rotate(var(--to-h, 300deg)); }
+  }
+  @keyframes spinMinute {
+    from { transform: rotate(var(--from-m, 0deg)); }
+    to { transform: rotate(var(--to-m, 1800deg)); }
+  }
+
+  .blur.spin { animation: blurPulse 1.6s ease; }
+  @keyframes blurPulse {
+    0% { filter: blur(0); }
+    15% { filter: blur(2.5px); }
+    80% { filter: blur(2.5px); }
+    100% { filter: blur(0); }
+  }
+
+  .caption-a {
+    position: absolute;
+    bottom: 10px;
+    left: 0; right: 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: 11px;
+    color: var(--ink-dim);
+    opacity: 0;
+  }
+  .caption-a.show {
+    animation: captionIn 0.5s ease 1.1s forwards;
+  }
+  @keyframes captionIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* --- Option B: digital flip, montage style --- */
+  .flip-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .flip-readout {
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+
+  .flip-day {
+    font-family: var(--font-display);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-2);
+  }
+
+  .flip-readout.blur-run { animation: digitBlur 1.4s steps(2, end); }
+  @keyframes digitBlur {
+    0% { filter: blur(0); opacity: 1; }
+    10% { filter: blur(3px); opacity: 0.6; }
+    85% { filter: blur(3px); opacity: 0.6; }
+    100% { filter: blur(0); opacity: 1; }
+  }
+
+  .track {
+    width: 150px;
+    height: 3px;
+    background: var(--line);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .track-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .track-fill.run { animation: trackRun 1.4s ease-out forwards; }
+  @keyframes trackRun { to { width: 100%; } }
+
+  /* --- Option C: hybrid, clock sweep with arc + label card, used as a full-width "cutscene" strip --- */
+  .sweep-wrap {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+
+  .sweep-clock {
+    width: 84px;
+    height: 84px;
+    position: relative;
+  }
+
+  .sweep-clock svg { width: 100%; height: 100%; display: block; }
+
+  .sweep-arc {
+    stroke-dasharray: 226;
+    stroke-dashoffset: 226;
+  }
+  .sweep-arc.run {
+    animation: arcRun 1.6s cubic-bezier(.3,.7,.3,1) forwards;
+  }
+  @keyframes arcRun { to { stroke-dashoffset: 0; } }
+
+  .sweep-label {
+    font-family: var(--font-display);
+    text-align: left;
+  }
+  .sweep-label .big {
+    font-size: 15px;
+    color: var(--ink);
+    opacity: 0;
+  }
+  .sweep-label .small {
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-top: 3px;
+  }
+  .sweep-label .big.show {
+    animation: captionIn 0.5s ease 1.3s forwards;
+  }
+
+  footer {
+    margin-top: 40px;
+    font-size: 12px;
+    color: var(--ink-dim);
+    line-height: 1.6;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+</style>
+
+<div class="page">
+  <div class="page-head">
+    <div class="eyebrow">Thimble-game · UI options</div>
+    <h1>How time passes between messages</h1>
+    <p class="sub">Three ways to show a jump of hours between a DM reply and the next meeting. Press play on each — this is a static mockup, not wired into the real game yet.</p>
+  </div>
+
+  <div class="options">
+
+    <div class="card">
+      <div class="card-info">
+        <h2>A — Analog hands wind forward</h2>
+        <p>A small clock face appears between messages. Both hands spin forward fast with a brief motion blur, then settle on the new time. Closest to the classic movie montage.</p>
+        <button class="play-btn" onclick="playA(this)">Play</button>
+      </div>
+      <div class="stage">
+        <div class="clock-face blur" id="clockA">
+          <div class="tick" style="transform:rotate(0deg)"></div>
+          <div class="tick" style="transform:rotate(30deg)"></div>
+          <div class="tick" style="transform:rotate(60deg)"></div>
+          <div class="tick" style="transform:rotate(90deg)"></div>
+          <div class="tick" style="transform:rotate(120deg)"></div>
+          <div class="tick" style="transform:rotate(150deg)"></div>
+          <div class="tick" style="transform:rotate(180deg)"></div>
+          <div class="tick" style="transform:rotate(210deg)"></div>
+          <div class="tick" style="transform:rotate(240deg)"></div>
+          <div class="tick" style="transform:rotate(270deg)"></div>
+          <div class="tick" style="transform:rotate(300deg)"></div>
+          <div class="tick" style="transform:rotate(330deg)"></div>
+          <div class="hand hour" id="handHourA"></div>
+          <div class="hand minute" id="handMinA"></div>
+          <div class="caption-a" id="captionA">4:10pm → Mon 2:00am</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-info">
+        <h2>B — Digital readout blurs through</h2>
+        <p>No clock face at all — a large tabular-number readout (matches the call timer's digit style already in the game) blur-ticks forward while a progress bar fills, then resolves on the new timestamp and day label.</p>
+        <button class="play-btn" onclick="playB(this)">Play</button>
+      </div>
+      <div class="stage">
+        <div class="flip-stack">
+          <div class="flip-day" id="dayB">MON</div>
+          <div class="flip-readout" id="readoutB">4:10 PM</div>
+          <div class="track"><div class="track-fill" id="trackB"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-info">
+        <h2>C — Sweep arc + label (recommended)</h2>
+        <p>A thin ring sweeps a full turn around a dot, like a loading ring, while a label fades in beside it: the gap in plain words ("10 hours later") above the literal time. Reads fastest and fits as a one-line divider between chat days, not just a modal.</p>
+        <button class="play-btn" onclick="playC(this)">Play</button>
+      </div>
+      <div class="stage">
+        <div class="sweep-wrap">
+          <div class="sweep-clock">
+            <svg viewBox="0 0 84 84">
+              <circle cx="42" cy="42" r="36" fill="none" stroke="#322d3a" stroke-width="4"/>
+              <circle id="arcC" class="sweep-arc" cx="42" cy="42" r="36" fill="none" stroke="#2eb67d" stroke-width="4" stroke-linecap="round" transform="rotate(-90 42 42)"/>
+              <circle cx="42" cy="42" r="3" fill="#e4e2e6"/>
+            </svg>
+          </div>
+          <div class="sweep-label">
+            <div class="big" id="bigC">10 hours later</div>
+            <div class="small">Mon 4:10pm → Tue 2:00am</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Static mockup only — picking one still needs the actual clock logic (how many hours a DM round-trip costs, when the next meeting is pinned) wired into the real app.
+  </footer>
+</div>
+
+<script>
+function resetAnim(el) {
+  const clone = el.cloneNode(true);
+  el.parentNode.replaceChild(clone, el);
+  return clone;
+}
+
+function playA(btn) {
+  let hourEl = document.getElementById('handHourA');
+  let minEl = document.getElementById('handMinA');
+  let clockEl = document.getElementById('clockA');
+  let capEl = document.getElementById('captionA');
+  hourEl = resetAnim(hourEl);
+  minEl = resetAnim(minEl);
+  capEl = resetAnim(capEl);
+  hourEl.style.setProperty('--from-h', '0deg');
+  hourEl.style.setProperty('--to-h', '300deg');
+  minEl.style.setProperty('--from-m', '0deg');
+  minEl.style.setProperty('--to-m', '1800deg');
+  clockEl.classList.remove('spin');
+  void clockEl.offsetWidth;
+  clockEl.classList.add('spin');
+  hourEl.classList.add('spin');
+  minEl.classList.add('spin');
+  capEl.classList.add('show');
+}
+
+function playB(btn) {
+  let readout = document.getElementById('readoutB');
+  let track = document.getElementById('trackB');
+  let day = document.getElementById('dayB');
+  readout = resetAnim(readout);
+  track = resetAnim(track);
+  readout.classList.add('blur-run');
+  track.classList.add('run');
+  setTimeout(() => { readout.textContent = '2:00 AM'; day.textContent = 'TUE'; }, 700);
+}
+
+function playC(btn) {
+  let arc = document.getElementById('arcC');
+  let big = document.getElementById('bigC');
+  arc = resetAnim(arc);
+  big = resetAnim(big);
+  arc.classList.add('run');
+  big.classList.add('show');
+}
+</script>

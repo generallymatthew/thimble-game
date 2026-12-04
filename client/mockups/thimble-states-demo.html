@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thimble — avatar states</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --oat: #F6F1E7; --evergreen: #17372E; --ink: #365C52; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Manrope', system-ui, sans-serif; background: var(--oat); color: var(--ink); padding: 48px 32px 80px; }
+  .page { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.01em; color: var(--evergreen); margin: 0 0 6px; }
+  .sub { font-size: 14px; color: var(--ink); opacity: 0.8; max-width: 700px; line-height: 1.5; margin: 0 0 40px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; }
+  .card { background: #fff; border: 1.5px solid rgba(54,92,82,0.12); border-radius: 20px; padding: 24px 16px 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .stage { position: relative; width: 140px; height: 150px; display: flex; align-items: center; justify-content: center; }
+  .shadow { position: absolute; left: 50%; bottom: 2px; width: 72%; height: 16px; transform: translateX(-50%); border-radius: 50%;
+    background: radial-gradient(ellipse closest-side at center, rgba(23,55,46,.34) 0%, rgba(23,55,46,.2) 50%, rgba(23,55,46,.07) 78%, rgba(23,55,46,0) 100%); }
+  .ring { position: relative; width: 110px; height: 110px; }
+  .body { position: absolute; inset: 0; overflow: visible; }
+  .mouth { position: absolute; transform: translate(-50%, -50%); }
+  .dot { position: absolute; left: 0; top: 0; border-radius: 50%; background: rgba(246,241,231,.85); }
+  .label { font-size: 15px; font-weight: 700; color: var(--evergreen); }
+  .desc { font-size: 12px; line-height: 1.5; color: var(--ink); opacity: 0.75; text-align: center; max-width: 180px; min-height: 48px; }
+
+  @keyframes thimbleIdleBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Thimble — avatar states</h1>
+  <p class="sub">Ported directly from the live app's motion code (session.html): no hexagon anywhere — every active state wobbles the same "dome ⇄ circle" border-radius morph. All four bloom colors (idle blue, listening mint, thinking honey, talking pink) stay present at all times; a state only shifts their weights. Paused is an even blend of all four, not grey.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="stage"><div class="shadow"></div><div class="ring" id="r-idle"><div class="body" id="b-idle"><div class="mouth" id="m-idle"></div></div></div></div>
+      <div class="label">Idle / Ready</div>
+      <div class="desc">Fixed soft-dome shape, slow 2.6s bounce. Blue leads the bloom.</div>
+    </div>
+    <div class="card">
+      <div class="stage"><div class="shadow"></div><div class="ring" id="r-listening"><div class="body" id="b-listening"><div class="mouth" id="m-listening"></div></div></div></div>
+      <div class="label">Listening</div>
+      <div class="desc">Dome ⇄ circle wobble, continuous nod, fast-attack to mic level. Mint leads.</div>
+    </div>
+    <div class="card">
+      <div class="stage"><div class="shadow"></div><div class="ring" id="r-thinking"><div class="body" id="b-thinking"><div class="mouth" id="m-thinking"></div>
+        <div class="dot" id="d1-thinking"></div><div class="dot" id="d2-thinking"></div><div class="dot" id="d3-thinking"></div>
+      </div></div></div>
+      <div class="label">Thinking</div>
+      <div class="desc">Slower wobble, head-tilt wiggle, off-center mouth, 3 orbiting dots. Honey leads.</div>
+    </div>
+    <div class="card">
+      <div class="stage"><div class="shadow"></div><div class="ring" id="r-talking"><div class="body" id="b-talking"><div class="mouth" id="m-talking"></div></div></div></div>
+      <div class="label">Talking</div>
+      <div class="desc">Faster wobble + breathe, mouth height driven by voice amplitude. Pink leads.</div>
+    </div>
+    <div class="card">
+      <div class="stage"><div class="shadow"></div><div class="ring" id="r-paused"><div class="body" id="b-paused"><div class="mouth" id="m-paused"></div></div></div></div>
+      <div class="label">Paused</div>
+      <div class="desc">Frozen — no breathing, no wobble. Bloom settles to an even 4-way blend.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Ported from the live app's own motion code (apps/thimble-resolve/static/
+// session.html: THIMBLE_SHAPES, THIMBLE_BLOOM_*, domeWobbleRadius,
+// updateThimbleMotion). The hexagon clip-path engine from the older
+// thimble-avatar.js reference was dropped there ("reported live as reading
+// weird") in favor of this single dome<->circle border-radius wobble used
+// by every active state — this demo intentionally does not reintroduce it.
+const DOME_RADIUS = '50% 50% 50% 50% / 58% 58% 42% 42%';
+const THIMBLE_SHAPES = {
+  idle:      { radius: '50% 50% 48% 52% / 58% 58% 42% 42%', bounce: true,  mouthTop: 60, mouthW: .11, mouthH: .028 },
+  listening: { radius: '50% 50% 48% 52% / 58% 58% 42% 42%', bounce: false, mouthTop: 60, mouthW: .11, mouthH: .028 },
+  thinking:  { radius: DOME_RADIUS, bounce: false, mouthTop: 62, mouthW: .12, mouthH: .07, mouthX: 58, mouthRound: '50%' },
+  talking:   { radius: DOME_RADIUS, bounce: false, mouthTop: 63, mouthW: .19, mouthH: .12, mouthRound: '50%' },
+  paused:    { radius: DOME_RADIUS, bounce: false, mouthTop: 60, mouthW: .14, mouthH: .03 }
+};
+const BLOOM_RGB = {
+  idle:      { r: 163, g: 207, b: 224 },
+  listening: { r: 176, g: 222, b: 209 },
+  thinking:  { r: 233, g: 185, b: 73 },
+  talking:   { r: 243, g: 130, b: 154 }
+};
+const BLOOM_POS = {
+  idle:      { hx: 15, hy: 15 },
+  listening: { hx: 85, hy: 15 },
+  thinking:  { hx: 80, hy: 85 },
+  talking:   { hx: 20, hy: 85 }
+};
+const BLOOM_WEIGHTS = {
+  idle:      { idle: .46, listening: .20, thinking: .14, talking: .20 },
+  listening: { idle: .20, listening: .46, thinking: .20, talking: .14 },
+  thinking:  { idle: .14, listening: .20, thinking: .46, talking: .20 },
+  talking:   { idle: .20, listening: .14, thinking: .20, talking: .46 },
+  paused:    { idle: .25, listening: .25, thinking: .25, talking: .25 }
+};
+const BLOOM_ACTIVE_POS = { idle: 'idle', listening: 'listening', thinking: 'thinking', talking: 'talking', paused: 'idle' };
+const BLOOM_ORDER = ['idle', 'listening', 'thinking', 'talking'];
+
+function domeWobbleRadius(domeFactor, lvl) {
+  const capY = 50 + (12 + 3 * lvl) * domeFactor;
+  const rimY = 50 - (14 + 3 * lvl) * domeFactor;
+  return `50% 50% 50% 50% / ${capY.toFixed(1)}% ${capY.toFixed(1)}% ${rimY.toFixed(1)}% ${rimY.toFixed(1)}%`;
+}
+
+function paintBloom(bodyEl, state) {
+  const w = BLOOM_WEIGHTS[state];
+  let r = 0, g = 0, b = 0;
+  BLOOM_ORDER.forEach(k => { const c = BLOOM_RGB[k]; r += c.r * w[k]; g += c.g * w[k]; b += c.b * w[k]; });
+  bodyEl.style.backgroundColor = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+  const blobs = BLOOM_ORDER.map(k => {
+    const weight = w[k], c = BLOOM_RGB[k], pos = BLOOM_POS[k];
+    const radius = (16 + weight * 110).toFixed(1);
+    const alpha = Math.min(1, 0.3 + weight * 1.1).toFixed(2);
+    return `radial-gradient(circle at ${pos.hx}% ${pos.hy}%, rgba(${c.r},${c.g},${c.b},${alpha}) 0%, transparent ${radius}%)`;
+  }).join(',');
+  const ap = BLOOM_POS[BLOOM_ACTIVE_POS[state]];
+  bodyEl.style.backgroundImage = `radial-gradient(circle at ${ap.hx}% ${ap.hy}%, rgba(255,255,255,.7) 0%, transparent 16%),` + blobs;
+  const sx = ap.hx < 50 ? -15 : 15, sy = ap.hy < 50 ? -17 : 17;
+  bodyEl.style.boxShadow = `inset ${sx}px ${sy}px 20px -10px rgba(0,0,0,.22), inset ${(-0.7 * sx).toFixed(1)}px ${(-0.7 * sy).toFixed(1)}px 18px -10px rgba(255,255,255,.35)`;
+}
+
+function setupMouth(el, shape, size) {
+  el.style.top = shape.mouthTop + '%';
+  el.style.left = (shape.mouthX || 50) + '%';
+  el.style.width = (shape.mouthW * size) + 'px';
+  el.style.height = (shape.mouthH * size) + 'px';
+  el.style.background = '#F6F1E7';
+  el.style.borderRadius = shape.mouthRound || '999px';
+}
+
+class ThimbleCard {
+  constructor(state, size) {
+    this.state = state;
+    this.size = size;
+    this.shape = THIMBLE_SHAPES[state];
+    this.ring = document.getElementById('r-' + state);
+    this.body = document.getElementById('b-' + state);
+    this.mouth = document.getElementById('m-' + state);
+    this.active = state === 'listening' || state === 'thinking' || state === 'talking';
+    this.lvl = 0;
+    this.mouthLevel = 0;
+    this.breathePhase = 0;
+    this.wobblePhase = 0;
+    this.lastT = null;
+
+    this.body.style.borderRadius = this.shape.radius;
+    this.body.style.animation = this.shape.bounce ? 'thimbleIdleBounce 2.6s ease-in-out infinite' : 'none';
+    setupMouth(this.mouth, this.shape, size);
+    paintBloom(this.body, state);
+
+    if (state === 'thinking') {
+      this.dots = [
+        { el: document.getElementById('d1-thinking'), r: 7, speed: 4.6, phase: 0 },
+        { el: document.getElementById('d2-thinking'), r: 5, speed: -3.6, phase: 2.1 },
+        { el: document.getElementById('d3-thinking'), r: 8, speed: 3.1, phase: 4.2 }
+      ];
+      const dotSize = size * 0.065;
+      this.dots.forEach(d => { d.el.style.width = d.el.style.height = dotSize + 'px'; });
+    }
+
+    if (!this.active) { this.ring.style.transform = 'none'; }
+  }
+
+  tick(now) {
+    const dt = Math.min(0.1, this.lastT == null ? 0 : (now - this.lastT) / 1000);
+    this.lastT = now;
+    const t = now / 1000;
+
+    if (!this.active) return; // idle/paused: fixed shape, no wobble, bloom already painted once
+
+    const nodding = this.state === 'listening';
+    const thinkingState = this.state === 'thinking';
+    const speaking = this.state === 'talking';
+
+    const y = nodding ? 4 * Math.pow(Math.max(0, Math.sin((2 * Math.PI * t) / 2.6)), 1.5) : 0;
+    const wiggle = thinkingState ? (-10 + 2 * Math.sin(t * 1.2)) : 0;
+
+    const breathePeriod = nodding ? 3 : speaking ? 2.2 : thinkingState ? 3 : 4.5;
+    this.breathePhase = (this.breathePhase + dt / breathePeriod) % 1;
+    const breathe = 1 + 0.035 * (1 - Math.cos(2 * Math.PI * this.breathePhase));
+    this.ring.style.transform = `translateY(${y.toFixed(2)}%) rotate(${wiggle.toFixed(2)}deg) scale(${breathe.toFixed(4)})`;
+
+    // Synthesized input in place of real mic/TTS level, just to show motion.
+    const simInput = speaking
+      ? Math.max(0, Math.sin(t * 3)) * Math.max(0, Math.sin(t * 1.1 + 1))
+      : nodding ? 0.5 + 0.5 * Math.sin(t * 0.7)
+      : 0.15; // thinking has no real input
+    const rate = speaking ? 0.45 : nodding ? (simInput > this.lvl ? 0.6 : 0.12) : 0.3;
+    this.lvl += (simInput - this.lvl) * rate;
+
+    const wobblePeriod = thinkingState ? 3.4 : 1.6;
+    this.wobblePhase = (this.wobblePhase + dt / wobblePeriod) % 1;
+    const domeFactor = (1 + Math.cos(this.wobblePhase * 2 * Math.PI)) / 2;
+    this.body.style.borderRadius = domeWobbleRadius(domeFactor, this.lvl);
+
+    if (thinkingState) {
+      const cx = this.size * (59 / 118), cy = this.size * (36 / 118);
+      this.dots.forEach(d => {
+        const ang = t * d.speed + d.phase;
+        const r = this.size * (d.r / 118);
+        const half = (this.size * 0.065) / 2;
+        const x = cx + Math.cos(ang) * r - half;
+        const y2 = cy + Math.sin(ang) * r * 0.8 - half;
+        d.el.style.transform = `translate(${x.toFixed(1)}px, ${y2.toFixed(1)}px)`;
+      });
+    }
+
+    if (speaking) {
+      const rate2 = simInput > this.mouthLevel ? 0.7 : 0.25;
+      this.mouthLevel += (simInput - this.mouthLevel) * rate2;
+      const minH = this.size * 0.03;
+      const maxH = this.shape.mouthW * this.size * 0.7;
+      this.mouth.style.height = (minH + (maxH - minH) * this.mouthLevel) + 'px';
+    }
+  }
+}
+
+const cards = ['idle', 'listening', 'thinking', 'talking', 'paused'].map(s => new ThimbleCard(s, 110));
+function loop(now) {
+  cards.forEach(c => c.tick(now));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
