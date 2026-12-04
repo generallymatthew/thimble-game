@@ -750,32 +750,141 @@ body {
   color: rgba(246, 241, 231, 0.55);
 }
 
-.self-tile {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
-  width: 110px;
-  padding: 12px;
-  border-radius: 16px;
-  background: #17372E;
-  border: 1.5px solid rgba(246, 241, 231, 0.14);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+/* "You" tile in the participant row: same shape as the others, its own color. */
+.participant-tile.self .participant-card {
+  background: #3E3F3B;
+  border-color: rgba(243, 130, 154, 0.45);
+  cursor: default;
 }
 
-.self-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+.participant-avatar.self-avatar {
   background: #F3829A;
   color: #17372E;
+  font-size: 13px;
+}
+
+/* Closed caption for the line being said right now. Leaves room on the
+   right for the Thimble button. */
+.stage-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(640px, calc(100% - 200px));
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgba(10, 26, 21, 0.82);
+  color: #F6F1E7;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  z-index: 4;
+}
+
+.stage-caption-speaker {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #E9B949;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 768px) {
+  .stage-caption {
+    left: 12px;
+    right: 84px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    font-size: 13.5px;
+  }
+}
+
+/* Thimble in the stage corner, where the "You" tile used to be. */
+.stage-thimble {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  z-index: 5;
+}
+
+.stage-thimble-btn {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #F6F1E7;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.stage-thimble-btn .thimble-avatar {
+  width: 34px;
+  height: 34px;
+}
+
+.stage-thimble-btn .dome-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
+}
+
+.thimble-popover {
+  width: 300px;
+  max-width: calc(100vw - 48px);
+  height: 360px;
+  max-height: 60vh;
+  background: #F6F1E7;
+  color: #17372E;
+  border-radius: 16px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.thimble-popover-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
   font-weight: 700;
   font-size: 14px;
+  border-bottom: 1px solid rgba(23, 55, 46, 0.12);
+}
+
+.thimble-popover-header .thimble-collapse {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.thimble-popover .composer {
+  padding: 10px 12px;
+  border-top: 1px solid rgba(23, 55, 46, 0.12);
+}
+
+.thimble-popover .composer input {
+  font-size: 13px;
+  min-width: 0;
+}
+
+.thimble-popover .composer button {
+  background: #17372E;
+  color: #F6F1E7;
 }
 
 .meeting-controls {

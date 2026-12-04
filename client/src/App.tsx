@@ -4,6 +4,10 @@ import { TICKET, RECORDING_SCRIPT, CONSTRAINT_TO_NPC, PEOPLE } from './content'
 
 const API_BASE = 'http://localhost:8787'
 
+// The right-hand Thimble column is switched off for now; Thimble is reached
+// from the button in the call stage instead.
+const SHOW_THIMBLE_COLUMN = false
+
 type NpcId = 'marcus' | 'priya' | 'devon' | 'dev_manager' | 'dev_lead' | 'ux_designer' | 'copywriter'
 
 interface ChatMessage {
@@ -159,7 +163,8 @@ function sleep(ms: number) {
 
 const audioUrlCache = new Map<string, Promise<string | null>>()
 let currentAudio: HTMLAudioElement | null = null
-let voicesMuted = false
+// Call voices start muted; the speaker button in the call header unmutes them.
+let voicesMuted = true
 
 function isSpoken(speaker: string, text: string) {
   return speaker !== 'You' && speaker !== 'System' && !/^\[.*\]$/.test(text.trim())
@@ -191,10 +196,15 @@ function stopSpeech() {
   currentAudio = null
 }
 
+// How long a line stays up as a caption when it isn't voiced: long enough to read.
+function readingTime(text: string) {
+  return Math.min(9000, Math.max(1800, text.length * 55))
+}
+
 async function speakLine(speaker: string, text: string): Promise<void> {
-  if (voicesMuted || !isSpoken(speaker, text)) return sleep(1800)
+  if (voicesMuted || !isSpoken(speaker, text)) return sleep(readingTime(text))
   const url = await fetchLineAudio(speaker, text)
-  if (!url || voicesMuted) return sleep(1800)
+  if (!url || voicesMuted) return sleep(readingTime(text))
   return new Promise((resolve) => {
     const audio = new Audio(url)
     currentAudio = audio
@@ -209,7 +219,7 @@ async function speakLine(speaker: string, text: string): Promise<void> {
     audio.onerror = finish
     audio.onpause = finish
     // Autoplay can be blocked before the first click; keep the pacing anyway.
-    audio.play().catch(() => sleep(1800).then(finish))
+    audio.play().catch(() => sleep(readingTime(text)).then(finish))
   })
 }
 
@@ -254,6 +264,9 @@ function App() {
   const retroScrollRef = useRef<HTMLDivElement>(null)
   const [callSeconds, setCallSeconds] = useState(0)
   const [speakingName, setSpeakingName] = useState<string | null>(null)
+  // The line being said right now. It shows as a caption on the stage and only
+  // joins the transcript once it has finished.
+  const [liveCaption, setLiveCaption] = useState<{ speaker: string; text: string } | null>(null)
   const zoomStartedRef = useRef(false)
   const retroStartedRef = useRef(false)
   const [isMicOpen, setIsMicOpen] = useState(false)
@@ -275,7 +288,7 @@ function App() {
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isMeetingSideOpen, setIsMeetingSideOpen] = useState(false)
-  const [voiceEnabled, setVoiceEnabled] = useState(true)
+  const [voiceEnabled, setVoiceEnabled] = useState(!voicesMuted)
 
   const [recordingPlaying, setRecordingPlaying] = useState(false)
   const [recordingPosition, setRecordingPosition] = useState(0)
@@ -333,7 +346,7 @@ function App() {
 
   useEffect(() => {
     zoomScrollRef.current?.scrollTo({ top: zoomScrollRef.current.scrollHeight, behavior: 'smooth' })
-  }, [zoom, view])
+  }, [zoom, view, meetingTab])
 
   useEffect(() => {
     retroScrollRef.current?.scrollTo({ top: retroScrollRef.current.scrollHeight, behavior: 'smooth' })
@@ -360,28 +373,8 @@ function App() {
   }, [view, zoom.started, zoom.resolved])
 
   useEffect(() => {
-    const last = zoom.transcript[zoom.transcript.length - 1]
-    if (!last || last.speaker === 'System') {
-      setSpeakingName(null)
-      return
-    }
-    setSpeakingName(last.speaker)
-    if (last.speaker !== 'You') return
-    const t = setTimeout(() => setSpeakingName(null), 2200)
-    return () => clearTimeout(t)
-  }, [zoom.transcript.length])
-
-  useEffect(() => {
-    const last = retro.transcript[retro.transcript.length - 1]
-    if (!last || last.speaker === 'System') {
-      setSpeakingName(null)
-      return
-    }
-    setSpeakingName(last.speaker)
-    if (last.speaker !== 'You') return
-    const t = setTimeout(() => setSpeakingName(null), 2200)
-    return () => clearTimeout(t)
-  }, [retro.transcript.length])
+    setSpeakingName(liveCaption && liveCaption.speaker !== 'System' ? liveCaption.speaker : null)
+  }, [liveCaption])
 
   useEffect(() => {
     if (!recordingPlaying) return
@@ -407,6 +400,24 @@ function App() {
     return `${m}:${s.toString().padStart(2, '0')}`
   }
 
+  // Plays call lines one at a time: each is captioned (and voiced, if unmuted)
+  // while it's said, then moved into the transcript.
+  async function playCallLines(
+    lines: { speaker: string; text: string }[],
+    append: (line: { speaker: string; text: string }) => void,
+  ) {
+    try {
+      for (const line of lines) {
+        setLiveCaption(line)
+        await speakLine(line.speaker, line.text)
+        setLiveCaption(null)
+        append(line)
+      }
+    } finally {
+      setLiveCaption(null)
+    }
+  }
+
   async function beginZoomSession() {
     setView('zoom')
     if (!sessionId || zoom.started || zoomStartedRef.current) return
@@ -417,10 +428,7 @@ function App() {
       const fullTranscript = data.transcript
       setZoom({ ...data, transcript: [] })
       preloadLines(fullTranscript)
-      for (const line of fullTranscript) {
-        setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
-        await speakLine(line.speaker, line.text)
-      }
+      await playCallLines(fullTranscript, (line) => setZoom((z) => ({ ...z, transcript: [...z.transcript, line] })))
       setSpeakingName(null)
     } catch {
       zoomStartedRef.current = false
@@ -464,10 +472,7 @@ function App() {
       const data: ZoomInterveneResult = await res.json()
       const newLines = data.zoom.transcript.slice(baseLength)
       preloadLines(newLines)
-      for (const line of newLines) {
-        setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
-        await speakLine(line.speaker, line.text)
-      }
+      await playCallLines(newLines, (line) => setZoom((z) => ({ ...z, transcript: [...z.transcript, line] })))
       setSpeakingName(null)
       setZoom((z) => ({ ...z, tension: data.zoom.tension, resolved: data.zoom.resolved }))
       setLastVerdict(data.verdict)
@@ -492,10 +497,7 @@ function App() {
       const fullTranscript = data.transcript
       setRetro({ ...data, transcript: [] })
       preloadLines(fullTranscript)
-      for (const line of fullTranscript) {
-        setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
-        await speakLine(line.speaker, line.text)
-      }
+      await playCallLines(fullTranscript, (line) => setRetro((r) => ({ ...r, transcript: [...r.transcript, line] })))
       setSpeakingName(null)
     } catch {
       retroStartedRef.current = false
@@ -530,10 +532,7 @@ function App() {
       const data: RetroInterveneResult = await res.json()
       const newLines = data.retro.transcript.slice(baseLength)
       preloadLines(newLines)
-      for (const line of newLines) {
-        setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
-        await speakLine(line.speaker, line.text)
-      }
+      await playCallLines(newLines, (line) => setRetro((r) => ({ ...r, transcript: [...r.transcript, line] })))
       setSpeakingName(null)
       setRetro((r) => ({ ...r, phase: data.retro.phase, tension: data.retro.tension, resolved: data.retro.resolved }))
       setLastRetroVerdict(data.verdict)
@@ -578,10 +577,7 @@ function App() {
       const data: RetroInterveneResult = await res.json()
       const newLines = data.retro.transcript.slice(baseLength)
       preloadLines(newLines)
-      for (const line of newLines) {
-        setRetro((r) => ({ ...r, transcript: [...r.transcript, line] }))
-        await speakLine(line.speaker, line.text)
-      }
+      await playCallLines(newLines, (line) => setRetro((r) => ({ ...r, transcript: [...r.transcript, line] })))
       setSpeakingName(null)
       setRetro((r) => ({ ...r, phase: data.retro.phase, tension: data.retro.tension, resolved: data.retro.resolved }))
       setLastRetroVerdict(data.verdict)
@@ -716,6 +712,80 @@ function App() {
       setThimbleTyping(false)
     }
   }
+
+  // Messages + composer, shared by the Thimble column and the in-call popover.
+  const thimbleChat = (
+    <>
+    <div className="thimble-messages" ref={thimbleScrollRef}>
+      {thimbleMessages.length === 0 && (
+        <div className="thimble-empty">
+          Private sounding board — nobody in the workspace can see this. Ask if you're stuck.
+        </div>
+      )}
+      {thimbleMessages.map((m, i) => (
+        <div key={i} className={`thimble-message ${m.role}`}>
+          {m.text}
+        </div>
+      ))}
+      {thimbleTyping && <div className="thimble-message thimble">...</div>}
+    </div>
+
+    <div className="composer">
+      <input
+        value={thimbleDraft}
+        onChange={(e) => setThimbleDraft(e.target.value)}
+        onKeyDown={handleThimbleKeyDown}
+        placeholder="Ask Thimble..."
+        disabled={thimbleTyping}
+      />
+      <button onClick={sendThimbleMessage} disabled={thimbleTyping || !thimbleDraft.trim()}>
+        Send
+      </button>
+    </div>
+    </>
+  )
+
+  function openThimble() {
+    setIsThimbleOpen(true)
+    setHasUnread(false)
+  }
+
+  // In calls, Thimble lives in the stage's corner (where the "You" tile used
+  // to be) instead of the right-hand column.
+  const stageThimble = (
+    <div className="stage-thimble">
+      {isThimbleOpen && (
+        <div className="thimble-popover" role="dialog" aria-label="Thimble">
+          <header className="thimble-popover-header">
+            <span className={`thimble-avatar dome-${domeMood}`} />
+            <span>Thimble</span>
+            <button className="thimble-collapse" aria-label="Close Thimble" onClick={() => setIsThimbleOpen(false)}>
+              ×
+            </button>
+          </header>
+          {thimbleChat}
+        </div>
+      )}
+      <button
+        className="stage-thimble-btn"
+        aria-label="Ask Thimble"
+        title="Ask Thimble"
+        onClick={() => (isThimbleOpen ? setIsThimbleOpen(false) : openThimble())}
+      >
+        <span className={`thimble-avatar dome-${domeMood}`} />
+        {hasUnread && !isThimbleOpen && <span className="dome-badge" />}
+      </button>
+    </div>
+  )
+
+  const selfTile = (
+    <div className="participant-tile self">
+      <div className="participant-card">
+        <div className="participant-avatar self-avatar">You</div>
+        <div className="participant-name">You</div>
+      </div>
+    </div>
+  )
 
   function handleThimbleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') sendThimbleMessage()
@@ -927,6 +997,7 @@ function App() {
                     </div>
                   )
                 })}
+                {selfTile}
               </div>
 
               <div className="stage">
@@ -939,9 +1010,13 @@ function App() {
                   <div className="stage-empty">{zoom.resolved ? 'Call resolved.' : 'Waiting for someone to speak…'}</div>
                 )}
 
-                <div className="self-tile">
-                  <div className="self-avatar">You</div>
-                </div>
+                {liveCaption && (
+                  <div className="stage-caption" aria-live="polite">
+                    {liveCaption.speaker !== 'System' && <span className="stage-caption-speaker">{liveCaption.speaker}</span>}
+                    <span className="stage-caption-text">{liveCaption.text}</span>
+                  </div>
+                )}
+                {stageThimble}
               </div>
 
               <div className="meeting-controls">
@@ -1015,7 +1090,7 @@ function App() {
               {meetingTab === 'transcription' ? (
                 <div className="captions" ref={zoomScrollRef}>
                   {zoom.transcript.map((line, i) => {
-                    const isLast = i === zoom.transcript.length - 1 && !zoomSending
+                    const isLast = i === zoom.transcript.length - 1 && !zoomSending && !liveCaption
                     return (
                       <div
                         key={i}
@@ -1031,7 +1106,7 @@ function App() {
                       </div>
                     )
                   })}
-                  {zoomSending && (
+                  {zoomSending && !liveCaption && (
                     <div className="caption-line caption-current speaker-system">
                       <div className="caption-avatar" style={{ background: speakerColor('Room') }}>
                         R
@@ -1275,6 +1350,7 @@ function App() {
                     </div>
                   )
                 })}
+                {selfTile}
               </div>
 
               <div className="stage">
@@ -1292,9 +1368,13 @@ function App() {
                 ) : (
                   <div className="stage-empty">Waiting for someone to speak…</div>
                 )}
-                <div className="self-tile">
-                  <div className="self-avatar">You</div>
-                </div>
+                {liveCaption && (
+                  <div className="stage-caption" aria-live="polite">
+                    {liveCaption.speaker !== 'System' && <span className="stage-caption-speaker">{liveCaption.speaker}</span>}
+                    <span className="stage-caption-text">{liveCaption.text}</span>
+                  </div>
+                )}
+                {stageThimble}
               </div>
             </div>
 
@@ -1314,7 +1394,7 @@ function App() {
                     </div>
                   </div>
                 ))}
-                {retroSending && (
+                {retroSending && !liveCaption && (
                   <div className="caption-line speaker-system">
                     <div className="caption-avatar" style={{ background: speakerColor('Room') }}>
                       R
@@ -1577,7 +1657,9 @@ function App() {
         </main>
       )}
 
-      {isThimbleOpen && <div className="mobile-backdrop thimble-backdrop" onClick={() => setIsThimbleOpen(false)} />}
+      {/* Hidden everywhere for now: Thimble sits in the call stage instead. */}
+      {SHOW_THIMBLE_COLUMN && isThimbleOpen && <div className="mobile-backdrop thimble-backdrop" onClick={() => setIsThimbleOpen(false)} />}
+      {SHOW_THIMBLE_COLUMN && (
       <aside className={`thimble-column ${isThimbleOpen ? 'open' : 'collapsed'}`}>
         {isThimbleOpen ? (
           <>
@@ -1589,40 +1671,12 @@ function App() {
               </button>
             </header>
 
-            <div className="thimble-messages" ref={thimbleScrollRef}>
-              {thimbleMessages.length === 0 && (
-                <div className="thimble-empty">
-                  Private sounding board — nobody in the workspace can see this. Ask if you're stuck.
-                </div>
-              )}
-              {thimbleMessages.map((m, i) => (
-                <div key={i} className={`thimble-message ${m.role}`}>
-                  {m.text}
-                </div>
-              ))}
-              {thimbleTyping && <div className="thimble-message thimble">...</div>}
-            </div>
-
-            <div className="composer">
-              <input
-                value={thimbleDraft}
-                onChange={(e) => setThimbleDraft(e.target.value)}
-                onKeyDown={handleThimbleKeyDown}
-                placeholder="Ask Thimble..."
-                disabled={thimbleTyping}
-              />
-              <button onClick={sendThimbleMessage} disabled={thimbleTyping || !thimbleDraft.trim()}>
-                Send
-              </button>
-            </div>
+            {thimbleChat}
           </>
         ) : (
           <button
             className="thimble-collapsed-btn"
-            onClick={() => {
-              setIsThimbleOpen(true)
-              setHasUnread(false)
-            }}
+            onClick={openThimble}
             title="Thimble"
           >
             <span className={`thimble-avatar dome-${domeMood}`} />
@@ -1630,6 +1684,7 @@ function App() {
           </button>
         )}
       </aside>
+      )}
 
       {windCutscene && (
         <div className="wind-cutscene">
