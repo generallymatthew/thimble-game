@@ -736,11 +736,15 @@ body {
   color: #17372E;
 }
 
+/* "X is speaking": top center of the stage, no background. Positioned
+   against .stage, not the speaker block. */
 .stage-pill {
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: #E9B949;
-  color: #17372E;
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #E9B949;
   font-size: 13px;
   font-weight: 700;
 }
@@ -763,19 +767,16 @@ body {
   font-size: 13px;
 }
 
-/* Closed caption for the line being said right now. Leaves room on the
-   right for the Thimble button. */
+/* Closed caption for the line being said right now. */
 .stage-caption {
   position: absolute;
   left: 50%;
   bottom: 22px;
   transform: translateX(-50%);
   width: max-content;
-  max-width: min(640px, calc(100% - 200px));
-  padding: 10px 16px;
-  border-radius: 12px;
-  background: rgba(10, 26, 21, 0.82);
+  max-width: min(640px, calc(100% - 48px));
   color: #F6F1E7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.45;
@@ -795,8 +796,8 @@ body {
 
 @media (max-width: 768px) {
   .stage-caption {
-    left: 12px;
-    right: 84px;
+    left: 16px;
+    right: 16px;
     transform: none;
     width: auto;
     max-width: none;
@@ -804,20 +805,26 @@ body {
   }
 }
 
-/* Thimble in the stage corner, where the "You" tile used to be. */
-.stage-thimble {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
+/* Stage plus, when it's open, the Thimble chat beside it. */
+.stage-row {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  z-index: 5;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
+.stage-row .stage {
+  min-width: 0;
+}
+
+/* Thimble's button: right end of the call controls, flush with the right
+   edge of the stage row. */
 .stage-thimble-btn {
-  position: relative;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   width: 56px;
   height: 56px;
   border-radius: 16px;
@@ -842,18 +849,24 @@ body {
   margin: 0;
 }
 
-.thimble-popover {
-  width: 300px;
-  max-width: calc(100vw - 48px);
-  height: 360px;
-  max-height: 60vh;
+.thimble-panel {
+  flex: 0 0 300px;
+  min-height: 0;
   background: #F6F1E7;
   color: #17372E;
   border-radius: 16px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  /* Too narrow to sit side by side: cover the stage instead. */
+  .thimble-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+  }
 }
 
 .thimble-popover-header {
@@ -872,26 +885,28 @@ body {
   transform: translateY(-50%);
 }
 
-.thimble-popover .composer {
+.thimble-panel .composer {
   padding: 10px 12px;
   border-top: 1px solid rgba(23, 55, 46, 0.12);
 }
 
-.thimble-popover .composer input {
+.thimble-panel .composer input {
   font-size: 13px;
   min-width: 0;
 }
 
-.thimble-popover .composer button {
+.thimble-panel .composer button {
   background: #17372E;
   color: #F6F1E7;
 }
 
 .meeting-controls {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 14px;
+  min-height: 56px;
 }
 
 .icon-btn {
@@ -1627,8 +1642,77 @@ body {
     transform: translateX(0);
   }
 
+  /* Compact row on mobile: initials only. The person talking stays in the
+     row (instead of leaving a gap) and grows to show their name and title. */
   .participant-row {
-    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .participant-tile {
+    min-width: 0;
+    transition: flex-grow 0.25s ease;
+  }
+
+  .participant-card {
+    aspect-ratio: auto;
+    padding: 8px 0;
+  }
+
+  .participant-avatar {
+    width: 38px;
+    height: 38px;
+    font-size: 14px;
+  }
+
+  .participant-name,
+  .participant-title,
+  .participant-tile .tile-icon-btn {
+    display: none;
+  }
+
+  .participant-tile.on-stage {
+    visibility: visible;
+    pointer-events: auto;
+    flex-grow: 3;
+  }
+
+  .participant-tile.on-stage .participant-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 1px;
+    justify-content: start;
+    align-items: center;
+    padding: 8px 12px;
+    border-color: #E9B949;
+  }
+
+  .participant-tile.on-stage .participant-avatar {
+    grid-row: span 2;
+  }
+
+  .participant-tile.on-stage .participant-name,
+  .participant-tile.on-stage .participant-title {
+    display: block;
+    text-align: left;
+    padding: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .participant-tile.on-stage .participant-name {
+    align-self: end;
+  }
+
+  .participant-tile.on-stage .participant-title {
+    align-self: start;
+  }
+
+  /* Keep the call buttons clear of the Thimble button on the right. */
+  .meeting-controls {
+    gap: 10px;
+    padding-right: 66px;
   }
 }
 

@@ -329,12 +329,14 @@ function App() {
       })
   }, [])
 
+  // Hold the call until the intro is dismissed, so its first lines (and their
+  // captions) don't play out hidden behind the dialog.
   useEffect(() => {
-    if (view === 'zoom' && sessionId && !zoom.started) {
+    if (view === 'zoom' && sessionId && !zoom.started && !showOnboarding) {
       beginZoomSession()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, sessionId])
+  }, [view, sessionId, showOnboarding])
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
@@ -750,32 +752,33 @@ function App() {
     setHasUnread(false)
   }
 
-  // In calls, Thimble lives in the stage's corner (where the "You" tile used
-  // to be) instead of the right-hand column.
-  const stageThimble = (
-    <div className="stage-thimble">
-      {isThimbleOpen && (
-        <div className="thimble-popover" role="dialog" aria-label="Thimble">
-          <header className="thimble-popover-header">
-            <span className={`thimble-avatar dome-${domeMood}`} />
-            <span>Thimble</span>
-            <button className="thimble-collapse" aria-label="Close Thimble" onClick={() => setIsThimbleOpen(false)}>
-              ×
-            </button>
-          </header>
-          {thimbleChat}
-        </div>
-      )}
-      <button
-        className="stage-thimble-btn"
-        aria-label="Ask Thimble"
-        title="Ask Thimble"
-        onClick={() => (isThimbleOpen ? setIsThimbleOpen(false) : openThimble())}
-      >
+  // In calls, Thimble's button sits at the right end of the call controls.
+  // Opening it puts the chat beside the stage, same height, and the stage
+  // narrows to make room.
+  const thimblePanel = isThimbleOpen && (
+    <div className="thimble-panel" role="dialog" aria-label="Thimble">
+      <header className="thimble-popover-header">
         <span className={`thimble-avatar dome-${domeMood}`} />
-        {hasUnread && !isThimbleOpen && <span className="dome-badge" />}
-      </button>
+        <span>Thimble</span>
+        <button className="thimble-collapse" aria-label="Close Thimble" onClick={() => setIsThimbleOpen(false)}>
+          ×
+        </button>
+      </header>
+      {thimbleChat}
     </div>
+  )
+
+  const stageThimble = (
+    <button
+      className={`stage-thimble-btn ${isThimbleOpen ? 'open' : ''}`}
+      aria-label={isThimbleOpen ? 'Close Thimble' : 'Ask Thimble'}
+      aria-expanded={isThimbleOpen}
+      title="Ask Thimble"
+      onClick={() => (isThimbleOpen ? setIsThimbleOpen(false) : openThimble())}
+    >
+      <span className={`thimble-avatar dome-${domeMood}`} />
+      {hasUnread && !isThimbleOpen && <span className="dome-badge" />}
+    </button>
   )
 
   const selfTile = (
@@ -1000,6 +1003,7 @@ function App() {
                 {selfTile}
               </div>
 
+              <div className="stage-row">
               <div className="stage">
                 {speakingName && speakingName !== 'You' ? (
                   <div className="stage-speaker">
@@ -1016,7 +1020,8 @@ function App() {
                     <span className="stage-caption-text">{liveCaption.text}</span>
                   </div>
                 )}
-                {stageThimble}
+              </div>
+              {thimblePanel}
               </div>
 
               <div className="meeting-controls">
@@ -1071,6 +1076,7 @@ function App() {
                     <path d="M2 2l20 20" />
                   </svg>
                 </button>
+                {stageThimble}
               </div>
             </div>
 
@@ -1353,6 +1359,7 @@ function App() {
                 {selfTile}
               </div>
 
+              <div className="stage-row">
               <div className="stage">
                 {retro.phase === 'break' ? (
                   <div className="stage-empty">Meeting on hold — DM whoever you want to talk to, then resume.</div>
@@ -1374,8 +1381,11 @@ function App() {
                     <span className="stage-caption-text">{liveCaption.text}</span>
                   </div>
                 )}
-                {stageThimble}
               </div>
+              {thimblePanel}
+              </div>
+
+              <div className="meeting-controls">{stageThimble}</div>
             </div>
 
             <div className={`meeting-side ${isMeetingSideOpen ? 'mobile-open' : ''}`}>
@@ -1723,7 +1733,7 @@ function App() {
                   Check <strong>Who's who</strong>, the <strong>{TICKET.key}</strong> ticket, and{' '}
                   <strong>Monday's call</strong> recording for context before you dive into DMs.
                 </li>
-                <li>Thimble (right panel) is your private sounding board — it never spoils anything you haven't earned.</li>
+                <li>Thimble, the button in the corner of a call, is your private sounding board. It never spoils anything you haven't earned.</li>
                 <li>Time passes as you talk. Team Sync is pinned a fixed number of hours out, ready or not.</li>
               </ul>
             </div>
