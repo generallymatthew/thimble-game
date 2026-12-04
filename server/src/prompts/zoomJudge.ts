@@ -62,10 +62,14 @@ export interface ZoomJudgeTurn {
   resolved: boolean;
 }
 
-export const ZOOM_OPENING_SCRIPT: { speaker: string; text: string }[] = [
+// `event` marks a line the client reacts to: "dana_left" drops Dana's tile
+// from the call and delivers her DM to the player.
+export const ZOOM_OPENING_SCRIPT: { speaker: string; text: string; event?: "dana_left" }[] = [
   { speaker: "Priya", text: "...and that's the updated flow — we're on track to demo this Friday for the renewal." },
   { speaker: "Marcus", text: "We're not shipping a half-baked wrapper just to hit a vanity date. This wasn't reviewed." },
   { speaker: "Priya", text: "If engineering actually read the brief before the meeting, we wouldn't be having this conversation." },
+  { speaker: "Dana", text: "Okay. I have to jump to another call, but let's not do this here. I'll follow up with each of you." },
+  { speaker: "System", text: "Dana left the meeting.", event: "dana_left" },
   { speaker: "Devon", text: "[camera off — no response]" },
   { speaker: "System", text: "The room goes quiet. Someone needs to say something before this call goes completely sideways." },
 ];
