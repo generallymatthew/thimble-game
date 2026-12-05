@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/.tts-cache
+**/.env
+**/*gcp-key*.json
+.git
+.claude
+client/mockups

@@ -1,6 +1,10 @@
 import express from "express";
 import cors from "cors";
 import { randomUUID } from "crypto";
+import { existsSync } from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { rateLimit } from "./rateLimit.js";
 import { ai, NPC_MODEL, THIMBLE_MODEL } from "./vertex.js";
 import { NPCS, type NpcTurn } from "./npcs.js";
 import { synthesize } from "./tts.js";
@@ -21,8 +25,18 @@ import {
 } from "./prompts/retroJudge.js";
 
 const app = express();
+// Render (and most hosts) sit behind one proxy; trust it so req.ip is the
+// visitor's address, which the rate limits key on.
+app.set("trust proxy", 1);
 app.use(cors());
 app.use(express.json());
+
+// Per-visitor limits. A full play-through stays well under these.
+const TEN_MINUTES = 10 * 60 * 1000;
+app.use("/api/session", rateLimit({ limit: 20, windowMs: TEN_MINUTES }));
+app.use("/api/tts", rateLimit({ limit: 400, windowMs: TEN_MINUTES }));
+app.use(/^\/api\/(npc|thimble)\//, rateLimit({ limit: 120, windowMs: TEN_MINUTES }));
+app.use(/^\/api\/(zoom|retro)\//, rateLimit({ limit: 120, windowMs: TEN_MINUTES }));
 
 interface NpcState {
   trustScore: number;
@@ -59,12 +73,19 @@ interface Session {
 
 // In-memory only, cleared on server restart — no persistence, matches the zero-retention stance.
 const sessions = new Map<string, Session>();
+// Sessions are never cleaned up otherwise, so cap them: past this many, the
+// oldest goes first (a Map keeps insertion order).
+const MAX_SESSIONS = 2000;
 
 app.post("/api/session", (_req, res) => {
   const sessionId = randomUUID();
   const npcs: Record<string, NpcState> = {};
   for (const npc of Object.values(NPCS)) {
     npcs[npc.id] = { trustScore: npc.initialTrust, history: [] };
+  }
+  if (sessions.size >= MAX_SESSIONS) {
+    const oldest = sessions.keys().next().value;
+    if (oldest) sessions.delete(oldest);
   }
   sessions.set(sessionId, {
     npcs,
@@ -450,6 +471,15 @@ app.post("/api/tts", async (req, res) => {
     res.status(502).json({ error: "tts_failed" });
   }
 });
+
+// In production the server also delivers the built game (client/dist), so
+// the pages and the API share one address. In dev, Vite serves the pages.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(here, "../../client/dist");
+if (existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(clientDist, "index.html")));
+}
 
 const PORT = process.env.PORT ?? 8787;
 app.listen(PORT, () => {

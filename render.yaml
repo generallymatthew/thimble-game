@@ -1,0 +1,26 @@
+# Render blueprint for the Thimble game, served at game.withthimble.com.
+# Deploy: Render dashboard -> New -> Blueprint, and pick this repo.
+#
+# The server calls Vertex AI and Google TTS, so it needs a Google service
+# account key. Add it in the Render dashboard as a Secret File named
+# gcp-key.json; GOOGLE_APPLICATION_CREDENTIALS below points at it. Never
+# commit the key.
+#
+# Game sessions live in the server's memory, so this must stay one instance:
+# a restart or redeploy ends any game in progress.
+services:
+  - type: web
+    name: thimble-game
+    runtime: docker
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: GCP_PROJECT_ID
+        sync: false
+      - key: GCP_LOCATION
+        value: global
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/gcp-key.json

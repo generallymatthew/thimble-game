@@ -3,3 +3,6 @@ dist/
 .env
 .DS_Store
 .tts-cache/
+
+# Google service account keys
+*gcp-key*.json

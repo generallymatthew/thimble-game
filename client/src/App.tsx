@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { TICKET, RECORDING_SCRIPT, CONSTRAINT_TO_NPC, PEOPLE } from './content'
 
-const API_BASE = 'http://localhost:8787'
+// The game's server. In dev it runs on its own port; in production it serves
+// these pages too, so API calls go to the same address. VITE_API_BASE
+// overrides either.
+const API_BASE: string = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? 'http://localhost:8787' : '')
 
 // The right-hand Thimble column is switched off for now; Thimble is reached
 // from the button in the call stage instead.
@@ -234,9 +237,15 @@ function readingTime(text: string) {
 }
 
 async function speakLine(speaker: string, text: string): Promise<void> {
-  if (voicesMuted || !isSpoken(speaker, text)) return sleep(readingTime(text))
+  if (voicesMuted || !isSpoken(speaker, text)) {
+    await sleep(readingTime(text))
+    return
+  }
   const url = await fetchLineAudio(speaker, text)
-  if (!url || voicesMuted) return sleep(readingTime(text))
+  if (!url || voicesMuted) {
+    await sleep(readingTime(text))
+    return
+  }
   return new Promise((resolve) => {
     const audio = new Audio(url)
     currentAudio = audio
@@ -284,6 +293,8 @@ function App() {
   // The intro Thimble suggests when it's your turn in the call's round of
   // intros. The call waits until you send it.
   const [introSuggestion, setIntroSuggestion] = useState<string | null>(null)
+  // Why the game couldn't start a session: too many visits, or no server.
+  const [sessionError, setSessionError] = useState<'busy' | 'offline' | null>(null)
   const introResolveRef = useRef<(() => void) | null>(null)
   const thimbleScrollRef = useRef<HTMLDivElement>(null)
 
@@ -343,7 +354,11 @@ function App() {
 
   useEffect(() => {
     fetch(`${API_BASE}/api/session`, { method: 'POST' })
-      .then((r) => r.json())
+      .then((r) => {
+        if (r.status === 429) setSessionError('busy')
+        if (!r.ok) throw new Error(`session ${r.status}`)
+        return r.json()
+      })
       .then((data) => {
         setSessionId(data.sessionId)
         const initial: Record<string, NpcThread> = {}
@@ -359,6 +374,7 @@ function App() {
         setThreads(initial as Record<NpcId, NpcThread>)
       })
       .catch(() => {
+        setSessionError((e) => e ?? 'offline')
         setThreads(
           Object.fromEntries(
             [...NPC_ORDER, ...RETRO_NPC_ORDER].map((id) => [
@@ -885,12 +901,13 @@ function App() {
   }
 
   function dmName(who: NpcId | 'dana') {
-    return who === 'dana' ? 'Dana' : threads[who].displayName
+    return who === 'dana' ? 'Dana' : (threads?.[who].displayName ?? who)
   }
 
   function dmLastLine(who: NpcId | 'dana') {
     if (who === 'dana') return DANA_DM[DANA_DM.length - 1]
-    const last = threads[who].messages[threads[who].messages.length - 1]
+    const messages = threads?.[who].messages ?? []
+    const last = messages[messages.length - 1]
     return last ? `${last.role === 'user' ? 'You: ' : ''}${last.text}` : 'No messages yet'
   }
 
@@ -1043,10 +1060,10 @@ function App() {
         </div>
         <div className="channel-list">
           <div className="channel-label">Meetings</div>
-          <div className={`channel ${view === 'zoom' ? 'active' : ''}`} onClick={enterZoom}>
+          <div className={`channel ${(view as string) === 'zoom' ? 'active' : ''}`} onClick={enterZoom}>
             🎥 Team Sync
           </div>
-          <div className={`channel ${view === 'retro' ? 'active' : ''}`} onClick={enterRetro}>
+          <div className={`channel ${(view as string) === 'retro' ? 'active' : ''}`} onClick={enterRetro}>
             🔄 Sprint Retro
           </div>
         </div>
@@ -1139,7 +1156,13 @@ function App() {
               </div>
 
               <button className="waiting-join-btn" onClick={joinZoom} disabled={!sessionId}>
-                {sessionId ? 'Join meeting' : 'Connecting…'}
+                {sessionId
+                  ? 'Join meeting'
+                  : sessionError === 'busy'
+                    ? 'Too many visits right now. Try again in a few minutes.'
+                    : sessionError === 'offline'
+                      ? "Can't reach the game right now. Try again later."
+                      : 'Connecting…'}
               </button>
             </div>
             </div>

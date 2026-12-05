@@ -79,22 +79,33 @@ Each product gets a subdomain that reads as a phrase with the domain:
 The game is the way to try Thimble out: people see how it helps in a tense
 meeting without having to bring a real conflict of their own to the app.
 
-What's needed before the game can be served from its subdomain:
+Deploy setup, following the Mend project's pattern (Render, DNS at Porkbun):
 
-1. **Configurable API address.** The client hardcodes
-   `http://localhost:8787` in `client/src/App.tsx`. It needs to read the API
-   address from a build-time variable (for example `VITE_API_BASE`).
-2. **Host the server.** It already uses Vertex AI and Google TTS, so Google
-   Cloud Run is the natural fit: a container, `GCP_PROJECT_ID` and
-   `GCP_LOCATION` set, and a service account with Vertex AI and TTS access in
-   place of local credentials. Sessions are held in memory, so it should run as
-   a single instance for now.
-3. **Host the client.** `npm run build` produces static files that any static
-   host can serve (Firebase Hosting, Cloudflare Pages, Netlify, or the same
-   Cloud Run service).
-4. **DNS.** Add a record for `game` on withthimble.com pointing at the host,
-   and let the host issue the HTTPS certificate. The API can live at
-   `game.withthimble.com/api` (one origin, no CORS setup) or at its own
-   subdomain such as `api.withthimble.com`.
-5. **Cost and abuse.** Every turn calls Vertex AI and TTS, so a public URL
-   needs rate limiting, or a simple access gate while it's in testing.
+**Done in the repo**
+
+- `Dockerfile` builds the client and server into one container. The server
+  delivers both the game's pages and its `/api`, so they share one address.
+- `render.yaml` defines a `thimble-game` web service on `main`.
+- The client calls the API at its own address in production
+  (`http://localhost:8787` in dev; `VITE_API_BASE` overrides both).
+- Per-visitor rate limits on the API (`server/src/rateLimit.ts`), a cap of
+  2,000 sessions in memory, and a "Too many visits" message on the Join
+  button when the limit is hit.
+- Tested the production build locally (pages, deep links, API, rate limit).
+  Not yet built as a Docker image, because Docker wasn't running.
+
+**Still to do (in your accounts)**
+
+1. **Google key.** In Google Cloud Console, go to IAM, then Service
+   accounts. Create one with the Vertex AI User role and download a JSON key.
+   Never commit it (`*gcp-key*.json` is in `.gitignore`).
+2. **Render.** Push to GitHub. In Render, choose New, then Blueprint, and
+   pick `generallymatthew/thimble-game`. In the service's settings, add the
+   key as a Secret File named `gcp-key.json`, and set `GCP_PROJECT_ID`.
+   Check it works at `thimble-game.onrender.com`.
+3. **Subdomain.** In Render, open Settings, then Custom Domains, and add
+   `game.withthimble.com`. At Porkbun, add a CNAME record: host `game`,
+   answer `thimble-game.onrender.com`. Render issues the HTTPS certificate.
+
+Game sessions live in memory, so the service must stay one instance, and a
+redeploy ends any game in progress.
