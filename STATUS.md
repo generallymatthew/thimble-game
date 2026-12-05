@@ -9,6 +9,9 @@ AI meeting assistant only you can see, helps you get through the meeting. The
 team argues over whether story points should map to days, the room goes quiet,
 and it's on you to step in and help them work it out.
 
+It's a hands-on demo of the real Thimble app, so people can see how Thimble
+works without bringing their own conflict to it.
+
 ## How to run it locally
 
 - Client (React + Vite): `cd client && npm run dev`, then open http://localhost:5173
@@ -67,7 +70,16 @@ and it's on you to step in and help them work it out.
 
 ## Goal: host at game.withthimble.com
 
-What's needed before the game can be served from that subdomain:
+Each product gets a subdomain that reads as a phrase with the domain:
+
+- **game.withthimble.com**: this game.
+- **talk.withthimble.com** and **manage.withthimble.com**: the real Thimble
+  app that this game emulates.
+
+The game is the way to try Thimble out: people see how it helps in a tense
+meeting without having to bring a real conflict of their own to the app.
+
+What's needed before the game can be served from its subdomain:
 
 1. **Configurable API address.** The client hardcodes
    `http://localhost:8787` in `client/src/App.tsx`. It needs to read the API
