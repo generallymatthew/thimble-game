@@ -34,7 +34,7 @@ export const NPCS: Record<string, NpcDefinition> = {
   },
   devon: {
     id: "devon",
-    displayName: "Devon",
+    displayName: "Theo",
     systemPrompt: DEVON_SYSTEM_PROMPT,
     responseSchema: DEVON_RESPONSE_SCHEMA,
     openingLine: "hey",

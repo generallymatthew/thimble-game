@@ -8,7 +8,7 @@ const VOICE_BY_SPEAKER: Record<string, string> = {
   Dana: "Aoede",
   Marcus: "Charon",
   Priya: "Kore",
-  Devon: "Puck",
+  Theo: "Puck",
   "Dev Manager": "Orus",
   "Dev Lead": "Fenrir",
   "UX Designer": "Leda",

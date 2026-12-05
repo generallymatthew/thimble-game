@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meeting layout: one right-hand drawer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Pattern: call controls on the left of the top bar, panel controls on the
+     right. People, Chat and Transcript switch the one right-hand panel (always
+     open), so the stage never goes away. A DM with one person opens inside that drawer
+     too (a whisper thread), instead of switching the whole screen. Thimble
+     floats at the bottom of the stage with its bubble. */
+  :root {
+    --oat: #F6F1E7;
+    --evergreen: #17372E;
+    --tile: #1E463A;
+    --panel: #102922;
+    --line: rgba(246, 241, 231, 0.1);
+    --dim: rgba(246, 241, 231, 0.6);
+    --faint: rgba(246, 241, 231, 0.42);
+    --gold: #E9B949;
+    --pink: #F3829A;
+    --red: #C0544B;
+    --dana: #E9B949; --marcus: #7CC4A4; --priya: #F3829A; --theo: #E8955A; --you: #F6F1E7; --sys: #5C8676;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: 'Manrope', system-ui, sans-serif; background: var(--evergreen); color: var(--oat); }
+  button { font: inherit; color: inherit; }
+
+  .app { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+
+  /* Top control bar: split to match the columns below, so the divider sits
+     right on the border between the call and the right-hand panel. Call
+     controls on the left, panel controls on the right. */
+  .bar { display: grid; grid-template-columns: minmax(0, 1fr) 340px; border-bottom: 1px solid var(--line); background: #13312A; }
+  .bar-left { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 10px 16px; }
+  .bar-right { display: flex; align-items: center; justify-content: space-evenly; padding: 10px 12px; border-left: 1px solid var(--line); }
+  .bar-title { margin-right: auto; min-width: 0; }
+  .bar-title strong { display: block; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-title span { font-size: 12px; color: var(--dim); }
+  .timer { font-family: 'SF Mono', monospace; font-size: 13px; color: var(--dim); margin-right: 10px; }
+  .call-ctl { display: flex; align-items: center; gap: 6px; }
+  .bar-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 58px; padding: 6px 6px 5px; border: none; border-radius: 10px; background: none; cursor: pointer; font-size: 10.5px; font-weight: 600; color: var(--dim); }
+  .bar-btn:hover { background: rgba(246,241,231,0.06); }
+  .bar-btn.active { color: var(--oat); }
+  .bar-btn.active::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -11px; height: 3px; border-radius: 3px; background: var(--pink); }
+  .bar-btn .dot { position: absolute; top: 4px; right: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+  .leave { display: flex; align-items: center; gap: 6px; border: none; border-radius: 10px; background: var(--red); padding: 9px 14px; font-size: 13px; font-weight: 700; cursor: pointer; margin-left: 6px; }
+
+  /* Body: stage + drawer */
+  .body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0; }
+  .body.no-drawer { grid-template-columns: minmax(0, 1fr) 0; }
+
+  /* Stage: only the person talking. Everyone else is in the People panel. */
+  .stage { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 18px; }
+  .speaker { flex: 1; min-height: 0; border-radius: 16px; background: var(--tile); display: flex; flex-direction: column; }
+  .speaker-center { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  /* Thimble floats over the stage's bottom-right corner, above everything,
+     without moving anything under it. */
+  .thimble-wrap { position: absolute; right: 34px; bottom: 34px; z-index: 5; }
+  .big-av { flex: none; width: clamp(96px, 16vw, 168px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: clamp(30px, 4.5vw, 52px); color: var(--evergreen); box-shadow: 0 0 0 5px var(--tile), 0 0 0 9px var(--gold); margin-bottom: 14px; }
+  .speaker-name { font-size: 18px; font-weight: 800; }
+  .speaker-role { font-size: 13px; color: var(--dim); }
+
+  .caption-bar { max-width: min(640px, 80%); margin-top: 18px; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.45; min-height: 2.9em; }
+
+  .thimble-btn { position: relative; width: 64px; height: 64px; border-radius: 50%; border: none; background: var(--oat); box-shadow: 0 6px 18px rgba(0,0,0,0.35); display: grid; place-items: center; cursor: pointer; z-index: 3; }
+  .thimble-avatar { width: 38px; height: 38px; border-radius: 48% 48% 42% 42%; background: radial-gradient(circle at 30% 30%, #A3CFE0 0%, transparent 55%), radial-gradient(circle at 70% 35%, #F3B4C2 0%, transparent 55%), radial-gradient(circle at 50% 80%, #BFE3D2 0%, transparent 60%), #D9D3C6; animation: bob 2.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  .badge { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--oat); }
+  /* Thimble's messages sit to the left of its avatar, the same height as the
+     64px circle, with a small tail pointing at it. */
+  .peek { position: absolute; right: calc(100% + 14px); top: 0; height: 64px; width: 300px; display: flex; align-items: center; background: var(--oat); color: var(--evergreen); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); z-index: 3; }
+  .peek::after { content: ''; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); border: 8px solid transparent; border-left-color: var(--oat); }
+  .peek-body { flex: 1; min-width: 0; padding: 0 4px 0 16px; background: none; border: none; text-align: left; cursor: pointer; color: inherit; }
+  .peek-body b { display: block; font-size: 11px; font-weight: 800; color: #3F6B5E; }
+  .peek-body span { display: block; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .peek-x { flex: none; width: 28px; height: 28px; margin-right: 8px; border: none; border-radius: 50%; background: none; color: rgba(23,55,46,0.55); font-size: 16px; cursor: pointer; }
+
+  /* Drawer */
+  .drawer { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); overflow: hidden; }
+  .no-drawer .drawer { display: none; }
+  .d-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .d-head h2 { flex: 1; margin: 0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .icon-x { width: 30px; height: 30px; border: none; border-radius: 8px; background: none; cursor: pointer; color: var(--dim); font-size: 18px; }
+  .icon-x:hover { background: rgba(246,241,231,0.06); }
+  .d-scroll { flex: 1; overflow: auto; padding: 14px 16px; }
+  .view { display: none; flex-direction: column; min-height: 0; flex: 1; }
+  .view.show { display: flex; }
+
+  .search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; color: var(--faint); font-size: 13px; margin-bottom: 16px; }
+  .group-label { font-size: 11px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; margin: 4px 0 8px; }
+  .p-row { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; }
+  .p-row:hover { background: rgba(246,241,231,0.05); }
+  .p-av { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--evergreen); }
+  .p-av.speaking { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--gold); }
+  .p-main { flex: 1; min-width: 0; }
+  .p-main strong { display: block; font-size: 13px; font-weight: 700; }
+  .p-main span { font-size: 11.5px; color: var(--dim); }
+  .p-act { width: 30px; height: 30px; border: none; border-radius: 8px; background: none; display: grid; place-items: center; cursor: pointer; }
+  .p-act:hover { background: rgba(246,241,231,0.08); }
+  .p-row.gone { opacity: 0.55; }
+  .info-link { display: inline-block; margin-top: 2px; font-size: 11.5px; color: var(--marcus); cursor: pointer; }
+
+  /* Transcript */
+  .t-turn { display: flex; gap: 10px; margin-bottom: 14px; }
+  .t-turn .p-av { width: 28px; height: 28px; font-size: 11px; }
+  .t-meta { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+  .t-meta time { font-weight: 500; color: var(--faint); margin-left: 6px; font-size: 11px; }
+  .t-text { font-size: 13px; line-height: 1.5; color: rgba(246,241,231,0.88); }
+  .t-event { display: flex; align-items: center; gap: 8px; margin: 4px 0 14px 38px; font-size: 11.5px; color: var(--faint); }
+  .t-event::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+  .t-turn.live .t-text::after { content: ' \2026'; color: var(--gold); }
+
+  /* Chat threads (meeting chat + DM) */
+  .msg { max-width: 85%; margin-bottom: 12px; }
+  .msg .t-meta { margin-bottom: 4px; }
+  .bubble { background: var(--tile); border-radius: 4px 14px 14px 14px; padding: 9px 12px; font-size: 13px; line-height: 1.45; }
+  .msg.mine { margin-left: auto; }
+  .msg.mine .t-meta { text-align: right; }
+  .msg.mine .bubble { background: #3E5A51; border-radius: 14px 4px 14px 14px; }
+  .composer { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
+  .composer input { flex: 1; min-width: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--evergreen); color: var(--oat); padding: 10px 14px; font: inherit; font-size: 13px; }
+  .composer button { border: none; border-radius: 999px; background: #5C8676; padding: 0 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .whisper-note { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; padding: 8px 10px; border-radius: 10px; background: rgba(233,185,73,0.1); color: var(--gold); font-size: 11.5px; }
+  .back { width: 30px; height: 30px; border: none; border-radius: 8px; background: none; cursor: pointer; color: var(--dim); font-size: 18px; }
+  .typing { font-size: 12px; color: var(--faint); margin: 2px 0 8px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top control bar -->
+  <header class="bar">
+    <div class="bar-left">
+      <div class="bar-title">
+        <strong>Team Sync: Q4 Roadmap Review</strong>
+        <span>Agenda: get the roadmap sprint back on track</span>
+      </div>
+      <span class="timer">0:41</span>
+      <div class="call-ctl">
+        <button class="bar-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8M8 11.5 6.5 10a1.6 1.6 0 0 0-2.3 2.2L8 17a5 5 0 0 0 4 2h2a5 5 0 0 0 5-5v-3"/></svg>
+          Raise
+        </button>
+        <button class="bar-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          Voices
+        </button>
+        <button class="bar-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5"/><path d="M12 19v3"/></svg>
+          Mic
+        </button>
+        <button class="leave">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6"/><path d="M2 2l20 20"/></svg>
+          Leave
+        </button>
+      </div>
+    </div>
+    <div class="bar-right">
+      <button class="bar-btn active" data-drawer="people">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        People
+      </button>
+      <button class="bar-btn" data-drawer="chat">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Chat
+        <span class="dot"></span>
+      </button>
+      <button class="bar-btn" data-drawer="transcript">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Transcript
+      </button>
+    </div>
+  </header>
+
+  <div class="body" id="body">
+    <!-- Stage -->
+    <main class="stage">
+      <div class="speaker">
+        <div class="speaker-center">
+          <div class="big-av" style="background:var(--marcus)">M</div>
+          <div class="speaker-name">Marcus</div>
+          <div class="speaker-role">Lead Engineer</div>
+          <div class="caption-bar">That table's what, seven hundred million rows? We'd batch it overnight.</div>
+        </div>
+      </div>
+
+      <!-- Thimble floats over the call: it takes no space in the layout. -->
+      <div class="thimble-wrap">
+        <div class="peek" id="peek">
+          <button class="peek-body"><b>Thimble</b><span>The room's gone quiet. Someone needs to say something before this goes sideways.</span></button>
+          <button class="peek-x" onclick="document.getElementById('peek').remove()">×</button>
+        </div>
+        <button class="thimble-btn" aria-label="Open Thimble"><span class="thimble-avatar"></span><span class="badge"></span></button>
+      </div>
+    </main>
+
+    <!-- One drawer, several views -->
+    <aside class="drawer">
+      <!-- People -->
+      <section class="view show" data-view="people">
+        <div class="d-head"><h2>People</h2></div>
+        <div class="d-scroll">
+          <div class="search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>
+            Find someone
+          </div>
+          <div class="group-label">In this meeting (4)</div>
+          <div class="p-row">
+            <div class="p-av" style="background:var(--you)">Y</div>
+            <div class="p-main"><strong>You</strong><span>Mic off</span></div>
+          </div>
+          <div class="p-row">
+            <div class="p-av speaking" style="background:var(--marcus)">M</div>
+            <div class="p-main"><strong>Marcus</strong><span>Lead Engineer · speaking</span></div>
+            <button class="p-act" title="Message Marcus" data-dm="Marcus"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+          <div class="p-row">
+            <div class="p-av" style="background:var(--priya)">P</div>
+            <div class="p-main"><strong>Priya</strong><span>Product Manager</span></div>
+            <button class="p-act" title="Message Priya" data-dm="Priya"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+          <div class="p-row">
+            <div class="p-av" style="background:var(--theo)">T</div>
+            <div class="p-main"><strong>Theo</strong><span>Backend Engineer · camera off</span></div>
+            <button class="p-act" title="Message Theo" data-dm="Theo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+          <div class="group-label" style="margin-top:16px">Left the meeting</div>
+          <div class="p-row gone">
+            <div class="p-av" style="background:var(--dana)">D</div>
+            <div class="p-main"><strong>Dana Kwon</strong><span>Product Lead · sent you a DM</span></div>
+            <button class="p-act" title="Message Dana" data-dm="Dana"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Meeting chat -->
+      <section class="view" data-view="chat">
+        <div class="d-head"><h2>Meeting chat</h2></div>
+        <div class="d-scroll">
+          <div class="t-event">Dana Kwon started the meeting</div>
+          <div class="msg"><div class="t-meta">Priya <time>4:02 PM</time></div><div class="bubble">Updated flow is in staging, link in the brief.</div></div>
+          <div class="msg"><div class="t-meta">Marcus <time>4:04 PM</time></div><div class="bubble">Which brief? There are two in the channel.</div></div>
+          <div class="t-event">Dana Kwon left the meeting</div>
+          <div class="msg"><div class="t-meta">Theo <time>4:09 PM</time></div><div class="bubble">schema doc for the uuid migration: draft only, don't review yet</div></div>
+        </div>
+        <div class="composer"><input placeholder="Message everyone in the meeting"><button>Send</button></div>
+      </section>
+
+      <!-- Transcript -->
+      <section class="view" data-view="transcript">
+        <div class="d-head"><h2>Transcript</h2></div>
+        <div class="d-scroll">
+          <div class="t-event">Transcription started</div>
+          <div class="t-turn"><div class="p-av" style="background:var(--priya)">P</div><div><div class="t-meta">Priya <time>4:05 PM</time></div><div class="t-text">...and that's the updated flow. We're on track to demo this Friday for the renewal.</div></div></div>
+          <div class="t-turn"><div class="p-av" style="background:var(--marcus)">M</div><div><div class="t-meta">Marcus <time>4:05 PM</time></div><div class="t-text">We're not shipping a half-baked wrapper just to hit a vanity date. This wasn't reviewed.</div></div></div>
+          <div class="t-turn"><div class="p-av" style="background:var(--dana)">D</div><div><div class="t-meta">Dana <time>4:06 PM</time></div><div class="t-text">Okay. I have to jump to another call, but let's not do this here. I'll follow up with each of you.</div></div></div>
+          <div class="t-event">Dana Kwon left the meeting</div>
+          <div class="t-event">Theo turned their camera off</div>
+          <div class="t-turn"><div class="p-av" style="background:var(--marcus)">M</div><div><div class="t-meta">Marcus <time>4:07 PM</time></div><div class="t-text">Theo, while we're all here. The billing API wants invoice IDs as UUIDs. Ours are still bigints.</div></div></div>
+          <div class="t-turn"><div class="p-av" style="background:var(--theo)">T</div><div><div class="t-meta">Theo <time>4:07 PM</time></div><div class="t-text">Yeah, I saw. And it's the primary key on the export table.</div></div></div>
+          <div class="t-turn live"><div class="p-av speaking" style="background:var(--marcus)">M</div><div><div class="t-meta">Marcus <time>4:08 PM</time></div><div class="t-text">That table's what, seven hundred million rows? We'd batch it overnight</div></div></div>
+        </div>
+      </section>
+
+      <!-- Private DM, inside the drawer -->
+      <section class="view" data-view="dm">
+        <div class="d-head">
+          <button class="back" data-drawer="people" title="Back to People">‹</button>
+          <h2><span class="p-av" id="dm-av" style="width:26px;height:26px;font-size:11px;background:var(--marcus)">M</span><span id="dm-name">Marcus</span></h2>
+          
+        </div>
+        <div class="d-scroll">
+          <div class="whisper-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Private. Only you and <span id="dm-name-2">Marcus</span> see this.
+          </div>
+          <div class="msg mine"><div class="t-meta">You <time>4:08 PM</time></div><div class="bubble">Hey, that got heated. What's making Friday feel so risky from your side?</div></div>
+          <div class="msg"><div class="t-meta" id="dm-meta">Marcus <time>4:09 PM</time></div><div class="bubble">Honestly? It's not the date. It's that nobody else has looked at this code.</div></div>
+          <div class="typing" id="dm-typing">Marcus is typing…</div>
+        </div>
+        <div class="composer"><input id="dm-input" placeholder="Message Marcus privately"><button>Send</button></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const body = document.getElementById('body');
+  const colors = { Marcus: 'var(--marcus)', Priya: 'var(--priya)', Theo: 'var(--theo)', Dana: 'var(--dana)' };
+  function show(view) {
+    body.classList.remove('no-drawer');
+    document.querySelectorAll('.view').forEach(v => v.classList.toggle('show', v.dataset.view === view));
+    document.querySelectorAll('.bar-btn[data-drawer]').forEach(b => b.classList.toggle('active', b.dataset.drawer === view || (view === 'dm' && b.dataset.drawer === 'people')));
+  }
+  document.querySelectorAll('[data-drawer]').forEach(el => el.addEventListener('click', () => {
+    const v = el.dataset.drawer;
+    show(v);
+    if (v === 'chat') el.querySelector('.dot')?.remove();
+  }));
+  document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', () => {
+    body.classList.add('no-drawer');
+    document.querySelectorAll('.bar-btn').forEach(b => b.classList.remove('active'));
+  }));
+  document.querySelectorAll('[data-dm]').forEach(el => el.addEventListener('click', () => {
+    const n = el.dataset.dm;
+    document.getElementById('dm-name').textContent = n;
+    document.getElementById('dm-name-2').textContent = n;
+    const av = document.getElementById('dm-av'); av.textContent = n[0]; av.style.background = colors[n];
+    document.getElementById('dm-meta').firstChild.textContent = n + ' ';
+    document.getElementById('dm-typing').textContent = n + ' is typing…';
+    document.getElementById('dm-input').placeholder = 'Message ' + n + ' privately';
+    show('dm');
+  }));
+  // Open a given state from the URL, e.g. #transcript or #dm
+  const start = location.hash.slice(1);
+  if (start === 'dm') document.querySelector('.p-act[data-dm="Marcus"]').click();
+  else if (['people', 'chat', 'transcript'].includes(start)) show(start);
+</script>
+</body>
+</html>

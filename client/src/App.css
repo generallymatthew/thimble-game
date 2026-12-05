@@ -599,11 +599,15 @@ body {
 .participant-tile {
   position: relative;
   flex: 1 1 0;
+  min-width: 0;
+  transition: flex-grow 0.3s ease, margin-right 0.3s ease;
 }
 
 .participant-card {
   width: 100%;
   aspect-ratio: 4 / 3;
+  /* Narrow tiles still fit the avatar, name and title with room to spare. */
+  min-height: 140px;
   border-radius: 16px;
   background: #1E463A;
   border: 2px solid transparent;
@@ -617,11 +621,14 @@ body {
   cursor: pointer;
 }
 
-/* The current speaker is shown on the main stage. Their tile keeps its
-   slot in the row (hidden) so the other tiles don't resize. */
+/* The current speaker is shown on the main stage. Their tile folds away
+   (animated) so the other tiles get the room. The negative margin cancels
+   the row gap; the You tile is always last, so there is always a next tile. */
 .participant-tile.on-stage {
   visibility: hidden;
   pointer-events: none;
+  flex-grow: 0;
+  margin-right: -14px;
 }
 
 .participant-avatar {
@@ -644,6 +651,7 @@ body {
 .participant-title {
   font-size: 10.5px;
   font-weight: 500;
+  line-height: 1.2;
   color: rgba(246, 241, 231, 0.6);
   text-align: center;
   padding: 0 8px;
@@ -738,17 +746,6 @@ body {
 
 /* "X is speaking": top center of the stage, no background. Positioned
    against .stage, not the speaker block. */
-.stage-pill {
-  position: absolute;
-  top: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  color: #E9B949;
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .stage-empty {
   font-size: 13px;
   color: rgba(246, 241, 231, 0.55);
@@ -757,12 +754,12 @@ body {
 /* "You" tile in the participant row: same shape as the others, its own color. */
 .participant-tile.self .participant-card {
   background: #3E3F3B;
-  border-color: rgba(243, 130, 154, 0.45);
+  border-color: rgba(246, 241, 231, 0.4);
   cursor: default;
 }
 
 .participant-avatar.self-avatar {
-  background: #F3829A;
+  background: #F6F1E7;
   color: #17372E;
   font-size: 13px;
 }
@@ -786,10 +783,8 @@ body {
 
 .stage-caption-speaker {
   display: block;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 700;
   color: #E9B949;
   margin-bottom: 2px;
 }
@@ -932,8 +927,8 @@ body {
 }
 
 .meeting-side {
-  width: 340px;
-  flex: 0 0 340px;
+  width: 300px;
+  flex: 0 0 300px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -1498,7 +1493,7 @@ body {
   width: 96px;
   height: 96px;
   border-radius: 50%;
-  background: #F3829A;
+  background: #F6F1E7;
   color: #17372E;
   display: flex;
   align-items: center;
@@ -1530,6 +1525,7 @@ body {
   font-weight: 800;
   margin: 0 0 4px;
   letter-spacing: -0.01em;
+  color: #F6F1E7;
 }
 
 .waiting-agenda {
@@ -1912,6 +1908,7 @@ body {
     visibility: visible;
     pointer-events: auto;
     flex-grow: 3;
+    margin-right: 0;
   }
 
   .participant-tile.on-stage .participant-card {
@@ -1982,4 +1979,924 @@ body {
     flex-shrink: 0;
     gap: 8px;
   }
+}
+
+/* Thimble's unread message peeking out above its call button. Click opens
+   the full chat; the × just hides the bubble (the message stays in chat). */
+.thimble-peek {
+  position: absolute;
+  right: 0;
+  bottom: calc(50% + 40px);
+  width: 270px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: flex-start;
+  background: #F6F1E7;
+  color: #17372E;
+  border-radius: 16px 16px 4px 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  z-index: 6;
+  animation: thimble-peek-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.thimble-peek-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 4px 10px 14px;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.thimble-peek-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: #3F6B5E;
+}
+
+.thimble-peek-text {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.thimble-peek-close {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin: 6px 6px 0 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(23, 55, 46, 0.55);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.thimble-peek-close:hover {
+  background: rgba(23, 55, 46, 0.08);
+}
+
+@keyframes thimble-peek-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+/* While Thimble's bubble is showing, keep the caption clear of it. */
+@media (min-width: 769px) {
+  .stage.peek-clear .stage-caption {
+    left: 24px;
+    right: 300px;
+    transform: none;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* ===== Call screen (Team Sync) =====
+   Top bar split to match the columns below: call controls over the stage,
+   panel tabs over the right-hand panel, with the divider on the panel's
+   border. The stage shows only the speaker; Thimble floats over its corner.
+   The right-hand panel is always open and shows People, Chat (with private
+   DMs) or the Transcript. */
+.call2 {
+  --call2-panel: 340px;
+  display: flex;
+  flex-direction: column;
+}
+
+.call2-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--call2-panel);
+  border-bottom: 1px solid rgba(246, 241, 231, 0.1);
+  background: #13312A;
+  flex: 0 0 auto;
+}
+
+.call2-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 16px;
+}
+
+.call2-bar-right {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 10px 12px;
+  border-left: 1px solid rgba(246, 241, 231, 0.1);
+}
+
+.call2-title {
+  margin-right: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.call2-title strong {
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.call2-title > span {
+  font-size: 12px;
+  color: rgba(246, 241, 231, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.call2 .call-timer {
+  color: rgba(246, 241, 231, 0.6);
+  font-size: 13px;
+  margin-right: 6px;
+}
+
+.call2-ctl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.call2-bar-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 58px;
+  padding: 6px 6px 5px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: rgba(246, 241, 231, 0.6);
+  font: 600 10.5px 'Manrope', sans-serif;
+  cursor: pointer;
+}
+
+.call2-bar-btn:hover:not(:disabled) {
+  background: rgba(246, 241, 231, 0.06);
+}
+
+.call2-bar-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.call2-bar-btn svg {
+  stroke: currentColor;
+}
+
+.call2-bar-btn.on,
+.call2-bar-btn.active {
+  color: #F6F1E7;
+}
+
+.call2-bar-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: -11px;
+  height: 3px;
+  border-radius: 3px;
+  background: #F3829A;
+}
+
+.call2-dot {
+  position: absolute;
+  top: 4px;
+  right: 16px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #E9B949;
+}
+
+.call2-leave {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+  padding: 9px 14px;
+  border: none;
+  border-radius: 10px;
+  background: #C0544B;
+  color: #F6F1E7;
+  font: 700 13px 'Manrope', sans-serif;
+  cursor: pointer;
+}
+
+.call2-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--call2-panel);
+}
+
+.call2-stage-row {
+  display: flex;
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px;
+}
+
+.call2-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  background: #1E463A;
+  display: flex;
+}
+
+.call2-speaker {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 24px 96px;
+  text-align: center;
+}
+
+.call2-speaker-av {
+  flex: none;
+  width: clamp(96px, 14vw, 160px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: clamp(30px, 4vw, 50px);
+  color: #17372E;
+  box-shadow: 0 0 0 5px #1E463A, 0 0 0 9px #E9B949;
+  margin-bottom: 14px;
+}
+
+.call2-speaker-name {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.call2-speaker-role {
+  font-size: 13px;
+  color: rgba(246, 241, 231, 0.6);
+}
+
+.call2-caption {
+  max-width: min(640px, 90%);
+  margin-top: 16px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.call2-waiting {
+  max-width: min(560px, 90%);
+  font-size: 14px;
+  color: rgba(246, 241, 231, 0.6);
+  line-height: 1.5;
+}
+
+/* Thimble: floats over the stage's bottom-right corner, never moves the
+   layout. Its messages sit to the left of the avatar, the same height. */
+.call2-thimble {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 5;
+}
+
+.call2-thimble .stage-thimble-btn {
+  position: relative;
+  top: auto;
+  right: auto;
+  transform: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+.call2-thimble .thimble-peek {
+  right: calc(100% + 14px);
+  bottom: auto;
+  top: 0;
+  height: 64px;
+  width: 300px;
+  max-width: calc(100vw - 120px);
+  align-items: center;
+  border-radius: 16px;
+}
+
+.call2-thimble .thimble-peek::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 8px solid transparent;
+  border-left-color: #F6F1E7;
+}
+
+.call2-thimble .thimble-peek-body {
+  padding: 0 4px 0 16px;
+}
+
+.call2-thimble .thimble-peek-close {
+  margin: 0 8px 0 0;
+}
+
+/* Right-hand panel */
+.call2-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #102922;
+  border-left: 1px solid rgba(246, 241, 231, 0.1);
+}
+
+.call2-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(246, 241, 231, 0.1);
+  font-size: 15px;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+.call2-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 12px 16px;
+}
+
+.call2-group {
+  margin: 10px 6px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(246, 241, 231, 0.42);
+}
+
+.call2-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.call2-row:hover {
+  background: rgba(246, 241, 231, 0.05);
+}
+
+.call2-row.self {
+  cursor: default;
+}
+
+.call2-row.self:hover {
+  background: none;
+}
+
+.call2-row.gone {
+  opacity: 0.6;
+}
+
+.call2-av {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #17372E;
+}
+
+.call2-av.small {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+
+.call2-av.speaking {
+  box-shadow: 0 0 0 2px #102922, 0 0 0 4px #E9B949;
+}
+
+.call2-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.call2-row-main strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.call2-row-main strong,
+.call2-row-main span {
+  line-height: 1.35;
+}
+
+.call2-row-main span {
+  font-size: 11.5px;
+  color: rgba(246, 241, 231, 0.6);
+}
+
+.call2-preview {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.call2-row.unread .call2-row-main strong,
+.call2-row.unread .call2-preview {
+  color: #F6F1E7;
+}
+
+.call2-unread {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #E9B949;
+}
+
+.call2-row-act {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.call2-row-act:hover {
+  background: rgba(246, 241, 231, 0.08);
+}
+
+.call2-back {
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: rgba(246, 241, 231, 0.7);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.call2-back:hover {
+  background: rgba(246, 241, 231, 0.06);
+}
+
+.call2-dm-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.call2-private {
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(233, 185, 73, 0.1);
+  color: #E9B949;
+  font-size: 11.5px;
+}
+
+.call2-msg {
+  display: flex;
+  margin-bottom: 10px;
+}
+
+.call2-msg.mine {
+  justify-content: flex-end;
+}
+
+.call2-bubble {
+  max-width: 85%;
+  padding: 9px 12px;
+  border-radius: 4px 14px 14px 14px;
+  background: #1E463A;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.call2-msg.mine .call2-bubble {
+  border-radius: 14px 4px 14px 14px;
+  background: #3E5A51;
+}
+
+.call2-typing {
+  font-size: 12px;
+  color: rgba(246, 241, 231, 0.42);
+}
+
+.call2-readonly {
+  padding: 12px 16px;
+  border-top: 1px solid rgba(246, 241, 231, 0.1);
+  font-size: 12px;
+  color: rgba(246, 241, 231, 0.6);
+}
+
+/* Phones: the bar stacks (controls, then panel tabs), the stage takes the
+   top of the screen and the panel the rest. */
+@media (max-width: 768px) {
+  .call2-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .call2-bar-left {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding: 10px 12px 6px;
+  }
+
+  .call2-title {
+    flex: 1 1 100%;
+  }
+
+  .call2 .call-timer {
+    margin-right: auto;
+  }
+
+  .call2-bar-btn {
+    min-width: 50px;
+  }
+
+  .call2-bar-right {
+    border-left: none;
+    border-top: 1px solid rgba(246, 241, 231, 0.1);
+    padding: 6px 12px 8px;
+  }
+
+  .call2-bar-btn.active::after {
+    bottom: -9px;
+  }
+
+  .call2-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(260px, 46%) minmax(0, 1fr);
+  }
+
+  .call2-stage-row {
+    padding: 12px;
+  }
+
+  .call2-stage-row .thimble-panel {
+    position: fixed;
+    inset: auto 12px 12px;
+    height: 60vh;
+    z-index: 20;
+  }
+
+  .call2-speaker {
+    padding: 16px 16px 84px;
+  }
+
+  .call2-panel {
+    border-left: none;
+    border-top: 1px solid rgba(246, 241, 231, 0.1);
+  }
+
+  .call2-thimble {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .call2-thimble .thimble-peek {
+    width: min(300px, calc(100vw - 120px));
+  }
+}
+
+/* In the call, Dana's toast sits over the stage's top-right corner so it
+   doesn't cover the right-hand panel. (It only shows during the call.) */
+@media (min-width: 769px) {
+  .message-toast {
+    right: calc(340px + 20px);
+  }
+}
+
+/* Waiting room, desktop: meeting info in one column on the left, Thimble's
+   welcome in the right-hand column. */
+.waiting-room .waiting-card {
+  max-width: 1080px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: stretch;
+  /* Fill the page height so both columns use the space available. */
+  align-self: stretch;
+  min-height: min(100%, 860px);
+  max-height: 860px;
+  margin: auto 0;
+}
+
+.waiting-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.waiting-main .waiting-preview {
+  aspect-ratio: auto;
+  flex: 1 1 auto;
+  min-height: 200px;
+}
+
+.waiting-thimble {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.waiting-thimble .thimble-panel {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: calc(100vh - 64px);
+  position: sticky;
+  top: 0;
+}
+
+/* Always open on desktop, so no close or reopen controls. */
+.waiting-thimble .thimble-collapse,
+.waiting-thimble .stage-thimble-btn,
+.waiting-thimble .thimble-peek {
+  display: none;
+}
+
+/* Mobile: Thimble's chat floats over the meeting info and Join button, with
+   its button in the corner to close and reopen it. */
+@media (max-width: 768px) {
+  .waiting-room .waiting-card {
+    grid-template-columns: 1fr;
+  }
+
+  .waiting-room .waiting-card {
+    align-self: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+  }
+
+  .waiting-main .waiting-preview {
+    flex: none;
+    height: 220px;
+  }
+
+  .waiting-thimble {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    z-index: 30;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: none;
+  }
+
+  .waiting-thimble > * {
+    pointer-events: auto;
+  }
+
+  .waiting-thimble .thimble-panel {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: auto;
+    max-height: min(480px, calc(100vh - 120px));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+
+  .waiting-thimble .thimble-messages {
+    flex: 0 1 auto;
+  }
+
+  .waiting-thimble .thimble-collapse {
+    display: inline-block;
+  }
+
+  .waiting-thimble .stage-thimble-btn {
+    display: flex;
+    position: relative;
+    top: auto;
+    right: auto;
+    transform: none;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+  }
+
+  .waiting-thimble .thimble-peek {
+    display: flex;
+    right: calc(100% + 12px);
+    bottom: 0;
+    height: 56px;
+    width: 260px;
+    max-width: calc(100vw - 100px);
+    align-items: center;
+    border-radius: 16px;
+  }
+}
+
+/* Thimble in the participant lists: its dome sits on a light disc. */
+.waiting-avatar.thimble,
+.call2-av.thimble {
+  background: #F6F1E7;
+}
+
+.waiting-avatar.thimble .thimble-avatar {
+  width: 16px;
+  height: 16px;
+}
+
+.call2-av.thimble .thimble-avatar {
+  width: 20px;
+  height: 20px;
+}
+
+/* An intro Thimble writes for you, sent to the call with one tap. */
+.thimble-suggestion {
+  align-self: stretch;
+  background: #FFFFFF;
+  border: 1px solid rgba(23, 55, 46, 0.14);
+  border-radius: 14px;
+  padding: 12px 14px;
+  color: #17372E;
+}
+
+.thimble-suggestion-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(23, 55, 46, 0.6);
+}
+
+.thimble-suggestion p {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.thimble-suggestion button {
+  border: none;
+  border-radius: 999px;
+  background: #F3829A;
+  color: #17372E;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+/* Dana's message, shown under her row in People. */
+.call2-inline-msg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 44px);
+  margin: 2px 0 8px 44px;
+  padding: 9px 12px;
+  border: 1px solid rgba(246, 241, 231, 0.12);
+  border-radius: 4px 14px 14px 14px;
+  background: rgba(246, 241, 231, 0.06);
+  color: #F6F1E7;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.call2-inline-msg:hover {
+  background: rgba(246, 241, 231, 0.1);
+}
+
+.call2-inline-msg.unread {
+  border-color: rgba(233, 185, 73, 0.55);
+}
+
+.call2-inline-msg-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.call2-inline-msg-open {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: #E9B949;
+}
+
+/* Minimise and close, at the right of a private thread's header. */
+.call2-head-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.call2-head-btn {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: rgba(246, 241, 231, 0.7);
+  cursor: pointer;
+}
+
+.call2-head-btn:hover {
+  background: rgba(246, 241, 231, 0.08);
+  color: #F6F1E7;
+}
+
+/* A minimised private thread, docked under the participant list. */
+.call2-dm-dock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(246, 241, 231, 0.14);
+  border-radius: 14px;
+  background: #1E463A;
+  color: #F6F1E7;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.call2-dm-dock .call2-av {
+  color: #17372E;
+}
+
+.call2-dm-dock-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.call2-dm-dock-main strong {
+  font-size: 13px;
+}
+
+.call2-dm-dock-main span {
+  font-size: 12px;
+  color: rgba(246, 241, 231, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.call2-dm-dock svg {
+  flex: none;
+  color: rgba(246, 241, 231, 0.7);
 }

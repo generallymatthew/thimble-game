@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meeting layout: sketch version</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Layout from Matt's sketch: header across the top, one full-width row of
+     participant tiles, then the stage (with its controls inside, Thimble in
+     the middle) beside the transcript panel. Thimble's bubble rises from the
+     centre button. Who's who opens as a modal over the call. */
+  :root {
+    --oat: #F6F1E7;
+    --evergreen: #17372E;
+    --tile: #1E463A;
+    --panel: #102922;
+    --line: rgba(246, 241, 231, 0.1);
+    --dim: rgba(246, 241, 231, 0.6);
+    --gold: #E9B949;
+    --pink: #F3829A;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: 'Manrope', system-ui, sans-serif;
+    background: var(--evergreen);
+    color: var(--oat);
+  }
+
+  .call {
+    height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "head head"
+      "tiles tiles"
+      "stage side";
+  }
+
+  /* Header */
+  .head {
+    grid-area: head;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .head-title { font-size: 17px; font-weight: 800; }
+  .head-title::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); margin-right: 8px; vertical-align: middle; }
+  .head-agenda { font-size: 12.5px; color: var(--dim); margin-top: 2px; }
+  .head-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .timer { font-family: 'SF Mono', monospace; font-size: 14px; }
+  .round-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(246,241,231,0.1); display: grid; place-items: center; cursor: pointer; }
+  .end-btn { border: none; border-radius: 999px; background: var(--pink); color: var(--evergreen); font: 700 13px 'Manrope', sans-serif; padding: 10px 18px; cursor: pointer; }
+
+  /* Full-width tile row */
+  .tiles {
+    grid-area: tiles;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    padding: 16px 20px 0;
+  }
+  .tile {
+    position: relative;
+    min-height: 140px;
+    border-radius: 16px;
+    background: var(--tile);
+    border: 2px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .tile.speaking { border-color: var(--gold); }
+  .tile.self { background: #3E3F3B; border-color: rgba(246,241,231,0.4); cursor: default; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 16px; color: var(--evergreen); margin-bottom: 4px; }
+  .name { font-size: 13px; font-weight: 600; }
+  .role { font-size: 10.5px; font-weight: 500; line-height: 1.2; color: var(--dim); text-align: center; padding: 0 8px; }
+  .tile-badge { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: rgba(23,55,46,0.6); display: grid; place-items: center; }
+  .tile.left .avatar { opacity: 0.35; }
+  .tile.left .name::after { content: ' (left)'; color: var(--dim); font-weight: 500; }
+
+  /* Stage with controls inside */
+  .stage-wrap { grid-area: stage; padding: 16px 20px 20px; min-height: 0; }
+  .stage {
+    position: relative;
+    height: 100%;
+    border-radius: 18px;
+    background: var(--tile);
+    border: 2px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 24px 18px;
+  }
+  .stage-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; }
+  .stage-avatar { width: 128px; height: 128px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; font-weight: 800; color: var(--evergreen); }
+  .speaking-label { font-size: 13px; font-weight: 700; color: var(--gold); }
+  .caption { font-size: 16px; font-weight: 600; line-height: 1.45; text-align: center; max-width: 620px; text-shadow: 0 1px 3px rgba(0,0,0,0.45); }
+
+  .controls { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+  .ctl { width: 46px; height: 46px; border-radius: 50%; border: none; background: rgba(246,241,231,0.1); display: grid; place-items: center; cursor: pointer; }
+  .ctl.on { background: transparent; box-shadow: inset 0 0 0 2px var(--oat); }
+  .ctl.leave { background: rgba(192,84,75,0.85); }
+  .thimble-btn {
+    position: relative;
+    width: 68px; height: 68px;
+    margin: 0 8px;
+    border-radius: 50%;
+    border: none;
+    background: var(--oat);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    display: grid; place-items: center;
+    cursor: pointer;
+  }
+  .thimble-avatar {
+    width: 40px; height: 40px;
+    border-radius: 48% 48% 42% 42%;
+    background:
+      radial-gradient(circle at 30% 30%, #A3CFE0 0%, transparent 55%),
+      radial-gradient(circle at 70% 35%, #F3B4C2 0%, transparent 55%),
+      radial-gradient(circle at 50% 80%, #BFE3D2 0%, transparent 60%),
+      #D9D3C6;
+    animation: bob 2.6s ease-in-out infinite;
+  }
+  @keyframes bob { 50% { transform: translateY(-3px); } }
+  .badge { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--oat); }
+
+  /* Thimble's bubble, rising from the centre button */
+  .peek {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 14px);
+    transform: translateX(-50%);
+    width: 300px;
+    display: flex;
+    align-items: flex-start;
+    background: var(--oat);
+    color: var(--evergreen);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    animation: peek-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  .peek::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border: 9px solid transparent;
+    border-top-color: var(--oat);
+  }
+  .peek-body { flex: 1; min-width: 0; padding: 10px 4px 11px 14px; background: none; border: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+  .peek-name { display: block; font-size: 11px; font-weight: 800; color: #3F6B5E; }
+  .peek-text { display: block; font-size: 13px; font-weight: 500; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .peek-close { width: 28px; height: 28px; margin: 6px 6px 0 0; border: none; border-radius: 50%; background: transparent; color: rgba(23,55,46,0.55); font-size: 16px; cursor: pointer; }
+  @keyframes peek-in { from { opacity: 0; transform: translate(-50%, 8px) scale(0.96); } }
+
+  /* Side panel */
+  .side { grid-area: side; display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); margin-top: 16px; border-top-left-radius: 18px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tab { flex: 1; padding: 14px 0 12px; text-align: center; font-size: 13px; font-weight: 600; color: var(--dim); border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--oat); font-weight: 700; border-bottom-color: var(--pink); }
+  .transcript { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .line { display: flex; gap: 10px; align-items: flex-start; }
+  .line-avatar { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--evergreen); opacity: 0.85; }
+  .line-bubble { background: var(--tile); border-radius: 12px; padding: 8px 12px; font-size: 13px; line-height: 1.45; }
+  .line-who { display: block; font-size: 11px; color: var(--dim); margin-bottom: 2px; }
+  .composer { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  .composer input { flex: 1; border-radius: 999px; border: 1px solid var(--line); background: var(--evergreen); color: var(--oat); padding: 10px 14px; font: inherit; font-size: 13px; }
+  .composer button { border: none; border-radius: 999px; background: #5C8676; color: var(--oat); font: 700 13px 'Manrope', sans-serif; padding: 0 16px; }
+
+  /* Who's who modal over the call */
+  .modal-back { position: fixed; inset: 0; background: rgba(10, 25, 21, 0.6); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .modal-back.open { display: flex; }
+  .modal { width: min(560px, calc(100vw - 32px)); max-height: 80vh; overflow: auto; background: var(--oat); color: var(--evergreen); border-radius: 20px; padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+  .modal h2 { margin: 0 0 14px; font-size: 18px; font-weight: 800; }
+  .person { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(23,55,46,0.1); }
+  .person .avatar { width: 40px; height: 40px; font-size: 14px; flex: none; }
+  .person strong { font-size: 14px; }
+  .person .p-role { font-size: 12px; color: #3F6B5E; margin-left: 6px; }
+  .person p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: #365C52; }
+  .modal-close { margin-top: 10px; border: none; border-radius: 999px; background: var(--evergreen); color: var(--oat); font: 700 13px 'Manrope', sans-serif; padding: 10px 18px; cursor: pointer; }
+
+  /* Annotation for review (not part of the design) */
+  .note { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(0,0,0,0.55); color: var(--oat); font-size: 11.5px; padding: 6px 12px; border-radius: 999px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="call">
+  <header class="head">
+    <div>
+      <div class="head-title">Team Sync: Q4 Roadmap Review</div>
+      <div class="head-agenda">Agenda: get the roadmap sprint back on track</div>
+    </div>
+    <div class="head-right">
+      <span class="timer">0:41</span>
+      <button class="round-btn" aria-label="Unmute voices">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+      <button class="end-btn">End meeting</button>
+    </div>
+  </header>
+
+  <section class="tiles">
+    <div class="tile self">
+      <div class="avatar" style="background:#F6F1E7">You</div>
+      <div class="name">You</div>
+      <div class="tile-badge" title="Mic off">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2.2"><path d="M3 3l18 18"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5"/><path d="M12 19v3"/></svg>
+      </div>
+    </div>
+    <div class="tile left">
+      <div class="avatar" style="background:#E9B949">D</div>
+      <div class="name">Dana</div>
+      <div class="role">Product Lead</div>
+    </div>
+    <div class="tile speaking">
+      <div class="avatar" style="background:#7CC4A4">M</div>
+      <div class="name">Marcus</div>
+      <div class="role">Lead Engineer</div>
+    </div>
+    <div class="tile">
+      <div class="avatar" style="background:#F3829A">P</div>
+      <div class="name">Priya</div>
+      <div class="role">Product Manager</div>
+    </div>
+    <div class="tile">
+      <div class="avatar" style="background:#E8955A">T</div>
+      <div class="name">Theo</div>
+      <div class="role">Backend Engineer</div>
+    </div>
+  </section>
+
+  <main class="stage-wrap">
+    <div class="stage">
+      <div class="stage-center">
+        <div class="stage-avatar" style="background:#7CC4A4">M</div>
+        <div class="speaking-label">Marcus is speaking</div>
+        <div class="caption">That table's what, seven hundred million rows? We'd batch it overnight.</div>
+      </div>
+
+      <div class="controls">
+        <button class="ctl on" aria-label="Unmute mic">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2"><path d="M3 3l18 18"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5"/><path d="M12 19v3"/></svg>
+        </button>
+        <button class="ctl" aria-label="Raise hand">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8M8 11.5 6.5 10a1.6 1.6 0 0 0-2.3 2.2L8 17a5 5 0 0 0 4 2h2a5 5 0 0 0 5-5v-3"/></svg>
+        </button>
+
+        <button class="thimble-btn" aria-label="Open Thimble">
+          <span class="thimble-avatar"></span>
+          <span class="badge"></span>
+        </button>
+        <div class="peek" id="peek" role="status">
+          <button class="peek-body">
+            <span class="peek-name">Thimble</span>
+            <span class="peek-text">The room's gone quiet. Someone needs to say something before this call goes completely sideways.</span>
+          </button>
+          <button class="peek-close" aria-label="Dismiss" onclick="document.getElementById('peek').remove()">×</button>
+        </div>
+
+        <button class="ctl" aria-label="Who's who" onclick="document.getElementById('whos').classList.add('open')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button class="ctl leave" aria-label="Leave call">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6"/><path d="M2 2l20 20"/></svg>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="tabs">
+      <div class="tab active">Transcription</div>
+      <div class="tab">Chat History</div>
+    </div>
+    <div class="transcript">
+      <div class="line"><span class="line-avatar" style="background:#E9B949">D</span><div class="line-bubble"><span class="line-who">Dana</span>Okay. I have to jump to another call, but let's not do this here. I'll follow up with each of you.</div></div>
+      <div class="line"><span class="line-avatar" style="background:#5C8676">S</span><div class="line-bubble"><span class="line-who">System</span>Dana left the meeting.</div></div>
+      <div class="line"><span class="line-avatar" style="background:#E8955A">T</span><div class="line-bubble"><span class="line-who">Theo</span>[camera off, no response]</div></div>
+      <div class="line"><span class="line-avatar" style="background:#7CC4A4">M</span><div class="line-bubble"><span class="line-who">Marcus</span>Theo, while we're all here. The billing API wants invoice IDs as UUIDs. Ours are still bigints.</div></div>
+      <div class="line"><span class="line-avatar" style="background:#E8955A">T</span><div class="line-bubble"><span class="line-who">Theo</span>Yeah, I saw. And it's the primary key on the export table.</div></div>
+    </div>
+    <div class="composer">
+      <input placeholder="Unmute to speak..." disabled>
+      <button>Send</button>
+    </div>
+  </aside>
+</div>
+
+<div class="modal-back" id="whos" onclick="if (event.target === this) this.classList.remove('open')">
+  <div class="modal" role="dialog" aria-label="Who's who">
+    <h2>Who's who</h2>
+    <div class="person"><div class="avatar" style="background:#E9B949">D</div><div><strong>Dana Kwon</strong><span class="p-role">Product Lead</span><p>Runs the Q4 Roadmap Review. Ended the call early when it derailed and asked you to step in.</p></div></div>
+    <div class="person"><div class="avatar" style="background:#7CC4A4">M</div><div><strong>Marcus</strong><span class="p-role">Lead Engineer</span><p>Owns the deploy pipeline. Pushed back hard on the call.</p></div></div>
+    <div class="person"><div class="avatar" style="background:#F3829A">P</div><div><strong>Priya</strong><span class="p-role">Product Manager</span><p>Driving the feature. Snapped at Marcus mid-call.</p></div></div>
+    <div class="person"><div class="avatar" style="background:#E8955A">T</div><div><strong>Theo</strong><span class="p-role">Backend Engineer</span><p>Camera off almost the whole call. Said nothing when asked directly.</p></div></div>
+    <button class="modal-close" onclick="document.getElementById('whos').classList.remove('open')">Close</button>
+  </div>
+</div>
+
+</body>
+</html>

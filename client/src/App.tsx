@@ -59,6 +59,12 @@ interface ZoomState {
   transcript: ZoomLine[]
 }
 
+// The start response also carries the background chatter that plays while
+// the room waits for the player.
+interface ZoomStartResponse extends ZoomState {
+  sideChat?: ZoomLine[]
+}
+
 interface ZoomInterveneResult {
   verdict: {
     names_structural_cause: boolean
@@ -103,9 +109,9 @@ interface RetroInterveneResult {
 const NPC_ORDER: NpcId[] = ['marcus', 'priya', 'devon']
 const RETRO_NPC_ORDER: NpcId[] = ['dev_manager', 'dev_lead', 'ux_designer', 'copywriter']
 const PARTICIPANT_COLOR: Record<NpcId, string> = {
-  marcus: '#3F6B5E',
+  marcus: '#7CC4A4',
   priya: '#F3829A',
-  devon: '#E9B949',
+  devon: '#E8955A',
   dev_manager: '#3F6B5E',
   dev_lead: '#F3829A',
   ux_designer: '#E9B949',
@@ -121,17 +127,32 @@ const RETRO_SPEAKER_COLOR: Record<string, string> = {
 type View = 'dm' | 'dana' | 'zoom' | 'retro' | 'ticket' | 'recording' | 'people'
 
 // Dana's DM, sent as she leaves the opening call. Read-only for now.
-const DANA_DM = [
-  "hey, thanks for jumping in. that call went sideways fast, and I don't think anyone up there was being malicious. something's just off underneath.",
-  "can you check in with Marcus, Priya and Devon before we all have to get back in a room together? I'm not looking for someone to blame, I just want us functional again. you'll have a few hours before I pull everyone back for a follow-up.",
+// Thimble's first messages, open in the waiting room: who Thimble is, who
+// you are, and what this first meeting is for.
+const THIMBLE_INTRO = [
+  "Hi, I'm Thimble. Welcome to the team! I'm here to help you navigate meetings while you get up to speed.",
+  "This is your first meeting with your new team. You're the new project lead, but today you're not here to steer the sprint. The goal of this meeting is to listen while Priya, Marcus and Theo walk through what the Q4 roadmap looks like right now.",
+  "Your manager, Dana, will be in the meeting too, but only as an observer. Be ready to update her afterwards with your thoughts on how it went.",
+  "If anything comes up that you want to think through, just ask me. Only you can see what we say here.",
 ]
+
+const DANA_DM = [
+  "hey, sorry to drop off. that's the tension I wanted you to see. Priya wants dates, Marcus won't turn points into days, and Theo's gone quiet.",
+  "you're the project lead now, so I need you to step in and help the team work through this. message me once the meeting's over and let me know how it got resolved.",
+]
+
+// Job title for a first name as it appears in the call ("Dana" -> "Product Lead").
+function roleOf(name: string) {
+  return PEOPLE.find((p) => p.name.split(' ')[0] === name)?.title ?? ''
+}
 
 function speakerColor(name: string) {
   const key = name.toLowerCase()
-  if (key === 'you') return '#F3829A'
+  if (key === 'you') return '#F6F1E7'
   if (key === 'dana') return '#E9B949'
   if (key === 'system' || key === 'room') return '#5C8676'
   if (key === 'thimble') return '#A3CFE0'
+  if (key === 'theo') return PARTICIPANT_COLOR.devon // display name differs from the id
   if (RETRO_SPEAKER_COLOR[key]) return RETRO_SPEAKER_COLOR[key]
   return PARTICIPANT_COLOR[key as NpcId] ?? '#5C8676'
 }
@@ -175,7 +196,7 @@ let currentAudio: HTMLAudioElement | null = null
 let voicesMuted = true
 
 function isSpoken(speaker: string, text: string) {
-  return speaker !== 'You' && speaker !== 'System' && !/^\[.*\]$/.test(text.trim())
+  return speaker !== 'You' && speaker !== 'System' && speaker !== 'Thimble' && !/^\[.*\]$/.test(text.trim())
 }
 
 function fetchLineAudio(speaker: string, text: string) {
@@ -205,6 +226,9 @@ function stopSpeech() {
 }
 
 // How long a line stays up as a caption when it isn't voiced: long enough to read.
+// Quiet after you join the call, before Priya speaks.
+const JOIN_SETTLE_MS = 3500
+
 function readingTime(text: string) {
   return Math.min(9000, Math.max(1800, text.length * 55))
 }
@@ -248,12 +272,19 @@ function App() {
   const [isTyping, setIsTyping] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
-  const [isThimbleOpen, setIsThimbleOpen] = useState(false)
+  // Open from the start so the intro is the first thing you read in the waiting room.
+  const [isThimbleOpen, setIsThimbleOpen] = useState(true)
   const [domeMood, setDomeMood] = useState<'calm' | 'attentive' | 'alert_tension'>('calm')
   const [hasUnread, setHasUnread] = useState(false)
-  const [thimbleMessages, setThimbleMessages] = useState<ThimbleMessage[]>([])
+  const [thimbleMessages, setThimbleMessages] = useState<ThimbleMessage[]>(THIMBLE_INTRO.map((text) => ({ role: 'thimble', text })))
   const [thimbleDraft, setThimbleDraft] = useState('')
   const [thimbleTyping, setThimbleTyping] = useState(false)
+  // Thimble's latest unread message, shown as a bubble peeking out of its button.
+  const [thimblePeek, setThimblePeek] = useState<string | null>(null)
+  // The intro Thimble suggests when it's your turn in the call's round of
+  // intros. The call waits until you send it.
+  const [introSuggestion, setIntroSuggestion] = useState<string | null>(null)
+  const introResolveRef = useRef<(() => void) | null>(null)
   const thimbleScrollRef = useRef<HTMLDivElement>(null)
 
   const [view, setView] = useState<View>('zoom')
@@ -276,15 +307,17 @@ function App() {
   // joins the transcript once it has finished.
   const [liveCaption, setLiveCaption] = useState<{ speaker: string; text: string } | null>(null)
   const zoomStartedRef = useRef(false)
+  // Marcus and Theo's side chat: playing until the player speaks.
+  const sideChatPlayingRef = useRef(false)
+  const sideChatStopRef = useRef(false)
   const retroStartedRef = useRef(false)
   const [isMicOpen, setIsMicOpen] = useState(false)
   const [handRaised, setHandRaised] = useState(false)
-  const [meetingTab, setMeetingTab] = useState<'transcription' | 'chatHistory'>('transcription')
-  const [openTileMenu, setOpenTileMenu] = useState<string | null>(null)
+  // The call's right-hand panel: one view at a time. 'dm' shows panelDm.
+  const [panelTab, setPanelTab] = useState<'people' | 'chat' | 'transcript' | 'dm'>('people')
+  const [panelDm, setPanelDm] = useState<NpcId | 'dana' | null>(null)
   const [overlayPersonId, setOverlayPersonId] = useState<string | null>(null)
-  const [isPeopleOverlayOpen, setIsPeopleOverlayOpen] = useState(false)
   const [isTicketOverlayOpen, setIsTicketOverlayOpen] = useState(false)
-  const [mutedOthers, setMutedOthers] = useState<Record<string, boolean>>({})
   const zoomScrollRef = useRef<HTMLDivElement>(null)
 
   const [gameMinutes, setGameMinutes] = useState(MEETING_MINUTES)
@@ -298,7 +331,6 @@ function App() {
   const [danaInCall, setDanaInCall] = useState(true)
   const [danaDmArrived, setDanaDmArrived] = useState(false)
   const [danaDmUnread, setDanaDmUnread] = useState(false)
-  const [danaToastDismissed, setDanaToastDismissed] = useState(false)
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isMeetingSideOpen, setIsMeetingSideOpen] = useState(false)
@@ -361,7 +393,7 @@ function App() {
 
   useEffect(() => {
     zoomScrollRef.current?.scrollTo({ top: zoomScrollRef.current.scrollHeight, behavior: 'smooth' })
-  }, [zoom, view, meetingTab])
+  }, [zoom, view, panelTab])
 
   useEffect(() => {
     retroScrollRef.current?.scrollTo({ top: retroScrollRef.current.scrollHeight, behavior: 'smooth' })
@@ -372,12 +404,7 @@ function App() {
     const trigger = retro.transcript.find((l) => l.thimbleTrigger)
     if (!trigger) return
     setDomeMood('alert_tension')
-    setThimbleMessages((m) => [
-      ...m,
-      { role: 'thimble', text: "Hey — I think you need to step in. These two are the tech leads, they need to land somewhere." },
-    ])
-    setIsThimbleOpen(true)
-    setHasUnread(false)
+    thimbleSays("Hey, I think you need to step in. These two are the tech leads, they need to land somewhere.")
     setRetroThimbleFired(true)
   }, [retro.transcript, retroThimbleFired])
 
@@ -419,11 +446,31 @@ function App() {
   // Plays call lines one at a time: each is captioned (and voiced, if unmuted)
   // while it's said, then moved into the transcript.
   async function playCallLines(
-    lines: { speaker: string; text: string }[],
-    append: (line: { speaker: string; text: string }) => void,
+    lines: ZoomLine[],
+    append: (line: ZoomLine) => void,
   ) {
     try {
       for (const line of lines) {
+        // Your turn to introduce yourself: Thimble offers a line and the call
+        // waits for you to send it, then shows it as your caption.
+        if (line.event === 'your_intro') {
+          await new Promise<void>((resolve) => {
+            introResolveRef.current = resolve
+            setIntroSuggestion(line.text)
+            thimbleSays("It's your turn to introduce yourself. Here's an intro you could use. Hit Send and it goes straight to the call.")
+            openThimble()
+          })
+          setLiveCaption(line)
+          await sleep(readingTime(line.text))
+          setLiveCaption(null)
+          append(line)
+          continue
+        }
+        // Thimble is private to the player: its lines skip the call entirely.
+        if (line.speaker === 'Thimble') {
+          thimbleSays(line.text)
+          continue
+        }
         setLiveCaption(line)
         await speakLine(line.speaker, line.text)
         setLiveCaption(null)
@@ -446,6 +493,7 @@ function App() {
   function joinZoom() {
     hasJoinedZoomRef.current = true
     setHasJoinedZoom(true)
+    setIsThimbleOpen(false)
   }
 
   function toggleVoices() {
@@ -461,12 +509,16 @@ function App() {
     zoomStartedRef.current = true
     try {
       const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/start`, { method: 'POST' })
-      const data: ZoomState = await res.json()
+      const { sideChat = [], ...data }: ZoomStartResponse = await res.json()
       const fullTranscript = data.transcript
       setZoom({ ...data, transcript: [] })
-      preloadLines(fullTranscript)
+      preloadLines([...fullTranscript, ...sideChat])
+      // You're the last to join: a few seconds of quiet while everyone
+      // notices you've arrived, then Priya starts.
+      await sleep(JOIN_SETTLE_MS)
       await playCallLines(fullTranscript, appendZoomLine)
       setSpeakingName(null)
+      await playSideChat(sideChat)
     } catch {
       zoomStartedRef.current = false
       // leave zoom state as-is; the composer will surface errors on first send
@@ -487,17 +539,42 @@ function App() {
     }
   }
 
+  // Plays the side chat line by line, stopping as soon as the player speaks.
+  // After a stop it leaves the caption alone: the room's reply owns it then.
+  async function playSideChat(lines: ZoomLine[]) {
+    if (!lines.length || sideChatStopRef.current) return
+    sideChatPlayingRef.current = true
+    try {
+      // A beat of silence after Thimble speaks, then straight through.
+      await sleep(1500)
+      for (const line of lines) {
+        if (sideChatStopRef.current) return
+        setLiveCaption(line)
+        await speakLine(line.speaker, line.text)
+        if (sideChatStopRef.current) return
+        setLiveCaption(null)
+        appendZoomLine(line)
+      }
+    } finally {
+      sideChatPlayingRef.current = false
+    }
+  }
+
+  function stopSideChat() {
+    sideChatStopRef.current = true
+    if (!sideChatPlayingRef.current) return
+    stopSpeech()
+    setLiveCaption(null)
+  }
+
   async function sendZoomIntervene() {
     const text = zoomDraft.trim()
     if (!text || !sessionId || zoomSending || zoom.resolved) return
 
+    stopSideChat()
     setZoomDraft('')
     setZoomSending(true)
-    let baseLength = 0
-    setZoom((z) => {
-      baseLength = z.transcript.length + 1
-      return { ...z, transcript: [...z.transcript, { speaker: 'You', text }] }
-    })
+    setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'You', text }] }))
 
     try {
       const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/intervene`, {
@@ -507,7 +584,12 @@ function App() {
       })
       if (!res.ok) throw new Error(await res.text())
       const data: ZoomInterveneResult = await res.json()
-      const newLines = data.zoom.transcript.slice(baseLength)
+      // The client's transcript differs from the server's (Thimble lines go to
+      // Thimble, side chat isn't judged), so take what follows your message.
+      const server = data.zoom.transcript
+      let mine = server.length - 1
+      while (mine >= 0 && !(server[mine].speaker === 'You' && server[mine].text === text)) mine--
+      const newLines = server.slice(mine + 1)
       preloadLines(newLines)
       await playCallLines(newLines, appendZoomLine)
       setSpeakingName(null)
@@ -703,9 +785,7 @@ function App() {
       if (turn.thimble) {
         setDomeMood(turn.thimble.dome_mood)
         if (turn.thimble.should_intervene_proactively) {
-          setThimbleMessages((m) => [...m, { role: 'thimble', text: turn.thimble!.nudge_message }])
-          setIsThimbleOpen(true)
-          setHasUnread(false)
+          thimbleSays(turn.thimble.nudge_message)
         } else {
           setHasUnread(true)
         }
@@ -765,6 +845,13 @@ function App() {
         </div>
       ))}
       {thimbleTyping && <div className="thimble-message thimble">...</div>}
+      {introSuggestion && (
+        <div className="thimble-suggestion">
+          <div className="thimble-suggestion-label">Suggested intro</div>
+          <p>{introSuggestion}</p>
+          <button onClick={sendIntro}>Send to the call</button>
+        </div>
+      )}
     </div>
 
     <div className="composer">
@@ -782,9 +869,49 @@ function App() {
     </>
   )
 
+  // Opens a private thread inside the call's right-hand panel.
+  function openPanelDm(who: NpcId | 'dana') {
+    setPanelDm(who)
+    setPanelTab('dm')
+    if (who === 'dana') setDanaDmUnread(false)
+    else setActiveNpc(who)
+  }
+
+  function sendIntro() {
+    setIntroSuggestion(null)
+    setIsThimbleOpen(false)
+    introResolveRef.current?.()
+    introResolveRef.current = null
+  }
+
+  function dmName(who: NpcId | 'dana') {
+    return who === 'dana' ? 'Dana' : threads[who].displayName
+  }
+
+  function dmLastLine(who: NpcId | 'dana') {
+    if (who === 'dana') return DANA_DM[DANA_DM.length - 1]
+    const last = threads[who].messages[threads[who].messages.length - 1]
+    return last ? `${last.role === 'user' ? 'You: ' : ''}${last.text}` : 'No messages yet'
+  }
+
+  // Closes the private thread entirely, back to the participant list.
+  function closePanelDm() {
+    setPanelDm(null)
+    setPanelTab('people')
+  }
+
   function openThimble() {
     setIsThimbleOpen(true)
     setHasUnread(false)
+    setThimblePeek(null)
+  }
+
+  // Thimble has something to say: add it to the chat and peek it out of the
+  // button. The bubble only shows while the chat is closed.
+  function thimbleSays(text: string) {
+    setThimbleMessages((m) => [...m, { role: 'thimble', text }])
+    setThimblePeek(text)
+    setHasUnread(true)
   }
 
   // In calls, Thimble's button sits at the right end of the call controls.
@@ -804,6 +931,18 @@ function App() {
   )
 
   const stageThimble = (
+    <>
+    {thimblePeek && !isThimbleOpen && (
+      <div className="thimble-peek" role="status">
+        <button className="thimble-peek-body" onClick={openThimble} aria-label="Open Thimble chat">
+          <span className="thimble-peek-name">Thimble</span>
+          <span className="thimble-peek-text">{thimblePeek}</span>
+        </button>
+        <button className="thimble-peek-close" aria-label="Dismiss" onClick={() => setThimblePeek(null)}>
+          ×
+        </button>
+      </div>
+    )}
     <button
       className={`stage-thimble-btn ${isThimbleOpen ? 'open' : ''}`}
       aria-label={isThimbleOpen ? 'Close Thimble' : 'Ask Thimble'}
@@ -814,6 +953,7 @@ function App() {
       <span className={`thimble-avatar dome-${domeMood}`} />
       {hasUnread && !isThimbleOpen && <span className="dome-badge" />}
     </button>
+    </>
   )
 
   const selfTile = (
@@ -947,6 +1087,7 @@ function App() {
       ) : view === 'zoom' && !hasJoinedZoom ? (
         <main className="waiting-room">
           <div className="waiting-card">
+            <div className="waiting-main">
             <div className="waiting-preview">
               <div className="waiting-self-avatar">You</div>
               <div className="waiting-preview-controls">
@@ -969,7 +1110,7 @@ function App() {
                   title={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
                   onClick={toggleVoices}
                 >
-                  {voiceEnabled ? '🔊' : '🔇'}
+                  <SpeakerIcon on={voiceEnabled} />
                 </button>
               </div>
             </div>
@@ -981,13 +1122,16 @@ function App() {
 
               <div className="waiting-attendees">
                 <div className="waiting-avatars">
-                  {['Dana', 'Priya', 'Marcus', 'Devon'].map((name) => (
+                  {['Dana', 'Priya', 'Marcus', 'Theo'].map((name) => (
                     <span key={name} className="waiting-avatar" style={{ background: speakerColor(name) }} title={name}>
                       {name[0]}
                     </span>
                   ))}
+                  <span className="waiting-avatar thimble" title="Thimble, AI meeting assistant">
+                    <span className={`thimble-avatar dome-${domeMood}`} />
+                  </span>
                 </div>
-                <span>Dana, Priya, Marcus and Devon are in the call</span>
+                <span>Dana, Priya, Marcus and Theo are in the call, with Thimble, your AI meeting assistant</span>
               </div>
 
               <div className="waiting-status">
@@ -997,20 +1141,15 @@ function App() {
               <button className="waiting-join-btn" onClick={joinZoom} disabled={!sessionId}>
                 {sessionId ? 'Join meeting' : 'Connecting…'}
               </button>
-
-              <div className="onboarding-rules">
-                <div className="onboarding-rules-label">How this works</div>
-                <ul>
-                  <li>Ask about what's going on, don't accuse. People open up when they feel understood, not interrogated.</li>
-                  <li>
-                    Check <strong>Who's who</strong>, the <strong>{TICKET.key}</strong> ticket, and{' '}
-                    <strong>Monday's call</strong> recording for context before you dive into DMs.
-                  </li>
-                  <li>Thimble, the button in the corner of a call, is your private sounding board. It never spoils anything you haven't earned.</li>
-                  <li>Time passes as you talk. Team Sync is pinned a fixed number of hours out, ready or not.</li>
-                </ul>
-              </div>
             </div>
+            </div>
+
+            {/* Thimble's welcome gets the right-hand column on desktop. On
+                mobile it floats over the meeting info instead. */}
+            <aside className="waiting-thimble">
+              {thimblePanel}
+              {stageThimble}
+            </aside>
           </div>
         </main>
       ) : view === 'dana' ? (
@@ -1029,150 +1168,45 @@ function App() {
           <div className="dm-readonly-note">Dana is in another meeting. You can't reply here yet.</div>
         </main>
       ) : view === 'zoom' ? (
-        <main className="chat audio-call">
-          <header className="call-topbar">
-            <div className="call-topbar-left">
-              <span className="call-title">
-                <span className="rec-dot" />
-                Team Sync — Q4 Roadmap Review
-              </span>
-              <span className="call-subtitle">Agenda: get the roadmap sprint back on track</span>
-            </div>
-            <div className="call-topbar-right">
+        <main className="chat audio-call call2">
+          {/* Top bar, split to match the columns below: call controls over the
+              stage, panel tabs over the right-hand panel. */}
+          <header className="call2-bar">
+            <div className="call2-bar-left">
+              <div className="call2-title">
+                <strong>
+                  <span className="rec-dot" />
+                  Team Sync: Q4 Roadmap Review
+                </strong>
+                <span>Agenda: get the roadmap sprint back on track</span>
+              </div>
               <span className="call-timer">{zoom.started ? formatCallTime(callSeconds) : '0:00'}</span>
-              <button
-                className="meeting-side-toggle-btn voice-toggle-btn"
-                aria-label={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
-                title={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
-                onClick={toggleVoices}
-              >
-                {voiceEnabled ? '🔊' : '🔇'}
-              </button>
-              <button className="meeting-side-toggle-btn" aria-label="Show transcript" onClick={() => setIsMeetingSideOpen(true)}>
-                💬
-              </button>
-              <button className="end-meeting-btn" onClick={() => { stopSpeech(); setView('people') }}>
-                End meeting
-              </button>
-            </div>
-          </header>
-
-          {isMeetingSideOpen && <div className="mobile-backdrop" onClick={() => setIsMeetingSideOpen(false)} />}
-          <div className="meeting-body">
-            <div className="meeting-main">
-              <div className="participant-row">
-                {danaInCall && (
-                  <div
-                    className={`participant-tile ${speakingName === 'Dana' ? 'on-stage' : ''}`}
-                    aria-hidden={speakingName === 'Dana'}
-                  >
-                    <div className="participant-card" style={{ cursor: 'default' }}>
-                      <div className="participant-avatar" style={{ background: speakerColor('Dana'), color: '#17372E' }}>
-                        D
-                      </div>
-                      <div className="participant-name">Dana</div>
-                      <div className="participant-title">Manager</div>
-                    </div>
-                  </div>
-                )}
-                {NPC_ORDER.map((id) => {
-                  const name = threads[id].displayName
-                  const onStage = speakingName === name
-                  const color = PARTICIPANT_COLOR[id] ?? '#5C8676'
-                  const isMuted = !!mutedOthers[id]
-                  const title = PEOPLE.find((p) => p.id === id)?.title
-                  return (
-                    <div
-                      key={id}
-                      className={`participant-tile ${onStage ? 'on-stage' : ''}`}
-                      aria-hidden={onStage}
-                      onClick={() => setOverlayPersonId(id)}
-                    >
-                      <div className="participant-card">
-                        <div className="participant-avatar" style={{ background: color, color: '#17372E' }}>
-                          {name[0]}
-                        </div>
-                        <div className="participant-name">{name}</div>
-                        {title && <div className="participant-title">{title}</div>}
-
-                        <button
-                          className="tile-icon-btn overflow"
-                          aria-label={`More options for ${name}`}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setOpenTileMenu((m) => (m === id ? null : id))
-                          }}
-                        >
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="#F6F1E7">
-                            <circle cx="5" cy="12" r="1.8" />
-                            <circle cx="12" cy="12" r="1.8" />
-                            <circle cx="19" cy="12" r="1.8" />
-                          </svg>
-                        </button>
-
-                        <button
-                          className="tile-icon-btn chat"
-                          aria-label={`Message ${name}`}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setOpenTileMenu(null)
-                            setView('dm')
-                            setActiveNpc(id)
-                          }}
-                        >
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                          </svg>
-                        </button>
-                      </div>
-
-                      {openTileMenu === id && (
-                        <div className="tile-menu" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            onClick={() => {
-                              setMutedOthers((m) => ({ ...m, [id]: !m[id] }))
-                              setOpenTileMenu(null)
-                            }}
-                          >
-                            {isMuted ? `Unmute ${name}` : `Mute ${name}`}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-                {selfTile}
-              </div>
-
-              <div className="stage-row">
-              <div className="stage">
-                {speakingName && speakingName !== 'You' ? (
-                  <div className="stage-speaker">
-                    <div className="stage-avatar">{speakingName[0]}</div>
-                    <div className="stage-pill">{speakingName} is speaking</div>
-                  </div>
-                ) : (
-                  <div className="stage-empty">{zoom.resolved ? 'Call resolved.' : 'Waiting for someone to speak…'}</div>
-                )}
-
-                {liveCaption && (
-                  <div className="stage-caption" aria-live="polite">
-                    {liveCaption.speaker !== 'System' && <span className="stage-caption-speaker">{liveCaption.speaker}</span>}
-                    <span className="stage-caption-text">{liveCaption.text}</span>
-                  </div>
-                )}
-              </div>
-              {thimblePanel}
-              </div>
-
-              <div className="meeting-controls">
+              <div className="call2-ctl">
+                <button className={`call2-bar-btn ${handRaised ? 'on' : ''}`} aria-pressed={handRaised} onClick={() => setHandRaised((h) => !h)}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8M8 11.5 6.5 10a1.6 1.6 0 0 0-2.3 2.2L8 17a5 5 0 0 0 4 2h2a5 5 0 0 0 5-5v-3" />
+                  </svg>
+                  Raise
+                </button>
                 <button
-                  className={`icon-btn ${!isMicOpen ? 'active' : ''}`}
-                  aria-label={isMicOpen ? 'Mute' : 'Unmute'}
-                  onClick={() => setIsMicOpen((o) => !o)}
-                  disabled={zoom.resolved}
+                  className="call2-bar-btn"
+                  aria-label={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
+                  onClick={toggleVoices}
                 >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2">
+                  <SpeakerIcon on={voiceEnabled} />
+                  Voices
+                </button>
+                <button
+                  className={`call2-bar-btn ${isMicOpen ? 'on' : ''}`}
+                  aria-label={isMicOpen ? 'Mute mic' : 'Unmute mic'}
+                  disabled={zoom.resolved}
+                  onClick={() => {
+                    // Speaking happens in the Transcript panel, so unmuting opens it.
+                    if (!isMicOpen) setPanelTab('transcript')
+                    setIsMicOpen((o) => !o)
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     {isMicOpen ? (
                       <>
                         <rect x="9" y="2" width="6" height="11" rx="3" />
@@ -1188,61 +1222,274 @@ function App() {
                       </>
                     )}
                   </svg>
+                  Mic
                 </button>
-                <button
-                  className={`icon-btn ${handRaised ? 'active' : ''}`}
-                  aria-label="Raise hand"
-                  onClick={() => setHandRaised((h) => !h)}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2">
-                    <path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8M8 11.5 6.5 10a1.6 1.6 0 0 0-2.3 2.2L8 17a5 5 0 0 0 4 2h2a5 5 0 0 0 5-5v-3" />
-                  </svg>
-                </button>
-                <button
-                  className={`icon-btn ${isPeopleOverlayOpen ? 'active' : ''}`}
-                  aria-label="Who's who"
-                  title="Who's who"
-                  onClick={() => setIsPeopleOverlayOpen((o) => !o)}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
-                </button>
-                <button className="icon-btn leave-btn" aria-label="Leave meeting" onClick={() => { stopSpeech(); setView('people') }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <button className="call2-leave" onClick={() => { stopSpeech(); setView('people') }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                     <path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6" />
                     <path d="M2 2l20 20" />
                   </svg>
+                  Leave
                 </button>
-                {stageThimble}
               </div>
             </div>
+            <div className="call2-bar-right" role="tablist" aria-label="Call panel">
+              <button
+                role="tab"
+                aria-selected={panelTab === 'people' || panelTab === 'dm'}
+                className={`call2-bar-btn ${panelTab === 'people' || panelTab === 'dm' ? 'active' : ''}`}
+                onClick={() => setPanelTab('people')}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                People
+                {danaDmUnread && <span className="call2-dot" />}
+              </button>
+              <button
+                role="tab"
+                aria-selected={panelTab === 'chat'}
+                className={`call2-bar-btn ${panelTab === 'chat' ? 'active' : ''}`}
+                onClick={() => setPanelTab('chat')}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+                Chat
+                {danaDmUnread && <span className="call2-dot" />}
+              </button>
+              <button
+                role="tab"
+                aria-selected={panelTab === 'transcript'}
+                className={`call2-bar-btn ${panelTab === 'transcript' ? 'active' : ''}`}
+                onClick={() => setPanelTab('transcript')}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+                Transcript
+              </button>
+            </div>
+          </header>
 
-            <div className={`meeting-side ${isMeetingSideOpen ? 'mobile-open' : ''}`}>
-              <div className="meeting-tabs">
-                <button className={meetingTab === 'transcription' ? 'active' : ''} onClick={() => setMeetingTab('transcription')}>
-                  Transcription
-                </button>
-                <button className={meetingTab === 'chatHistory' ? 'active' : ''} onClick={() => setMeetingTab('chatHistory')}>
-                  Chat History
-                </button>
-                <button className="meeting-side-close-btn" aria-label="Close transcript" onClick={() => setIsMeetingSideOpen(false)}>
-                  ×
-                </button>
+          <div className="call2-body">
+            <div className="call2-stage-row">
+              {/* Only the person talking is on stage; everyone is in People. */}
+              <div className="call2-stage">
+                {speakingName ? (
+                  <div className="call2-speaker">
+                    <div className="call2-speaker-av" style={{ background: speakerColor(speakingName) }}>
+                      {speakingName[0]}
+                    </div>
+                    <div className="call2-speaker-name">{speakingName}</div>
+                    {speakingName === 'You' ? (
+                      <div className="call2-speaker-role">Project Lead</div>
+                    ) : (
+                      roleOf(speakingName) && <div className="call2-speaker-role">{roleOf(speakingName)}</div>
+                    )}
+                    {liveCaption && (
+                      <div className="call2-caption" aria-live="polite">
+                        {liveCaption.text}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="call2-speaker">
+                    <div className="call2-waiting" aria-live="polite">
+                      {liveCaption?.speaker === 'System'
+                        ? liveCaption.text
+                        : zoom.resolved
+                          ? 'Call resolved.'
+                          : introSuggestion
+                            ? 'Everyone is waiting for your intro.'
+                            : 'Waiting for someone to speak…'}
+                    </div>
+                  </div>
+                )}
+
+                {/* Thimble floats over the corner and takes no space. */}
+                <div className="call2-thimble">{stageThimble}</div>
               </div>
+              {thimblePanel}
+            </div>
 
-              {meetingTab === 'transcription' ? (
-                <div className="captions" ref={zoomScrollRef}>
-                  {zoom.transcript.map((line, i) => {
-                    const isLast = i === zoom.transcript.length - 1 && !zoomSending && !liveCaption
-                    return (
-                      <div
-                        key={i}
-                        className={`caption-line speaker-${line.speaker.toLowerCase()} ${isLast ? 'caption-current' : 'caption-past'}`}
-                      >
+            <aside className="call2-panel">
+              {panelTab === 'people' ? (
+                <>
+                  <div className="call2-panel-head">People</div>
+                  <div className="call2-scroll">
+                    <div className="call2-group">In this meeting ({NPC_ORDER.length + 2 + (danaInCall ? 1 : 0)})</div>
+                    <div className="call2-row self">
+                      <div className="call2-av" style={{ background: speakerColor('You') }}>Y</div>
+                      <div className="call2-row-main">
+                        <strong>You</strong>
+                        <span>{isMicOpen ? 'Mic on' : 'Mic off'}{handRaised ? ' · hand raised' : ''}</span>
+                      </div>
+                    </div>
+                    <div className="call2-row" onClick={openThimble} title="Open Thimble">
+                      <div className="call2-av thimble">
+                        <span className={`thimble-avatar dome-${domeMood}`} />
+                      </div>
+                      <div className="call2-row-main">
+                        <strong>Thimble</strong>
+                        <span>AI meeting assistant · only you can see it</span>
+                      </div>
+                    </div>
+                    {danaInCall && (
+                      <div className="call2-row" onClick={() => setOverlayPersonId('dana')}>
+                        <div className={`call2-av ${speakingName === 'Dana' ? 'speaking' : ''}`} style={{ background: speakerColor('Dana') }}>D</div>
+                        <div className="call2-row-main">
+                          <strong>Dana Kwon</strong>
+                          <span>Product Lead{speakingName === 'Dana' ? ' · speaking' : ''}</span>
+                        </div>
+                      </div>
+                    )}
+                    {NPC_ORDER.map((id) => {
+                      const name = threads[id].displayName
+                      const speaking = speakingName === name
+                      return (
+                        <div key={id} className="call2-row" onClick={() => setOverlayPersonId(id)} title={`About ${name}`}>
+                          <div className={`call2-av ${speaking ? 'speaking' : ''}`} style={{ background: speakerColor(name) }}>{name[0]}</div>
+                          <div className="call2-row-main">
+                            <strong>{name}</strong>
+                            <span>{roleOf(name)}{speaking ? ' · speaking' : ''}</span>
+                          </div>
+                          <button
+                            className="call2-row-act"
+                            aria-label={`Message ${name} privately`}
+                            title={`Message ${name}`}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              openPanelDm(id)
+                            }}
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                          </button>
+                        </div>
+                      )
+                    })}
+                    {!danaInCall && (
+                      <>
+                        <div className="call2-group">Left the meeting</div>
+                        <div className="call2-row gone" onClick={() => setOverlayPersonId('dana')}>
+                          <div className="call2-av" style={{ background: speakerColor('Dana') }}>D</div>
+                          <div className="call2-row-main">
+                            <strong>Dana Kwon</strong>
+                            <span>Product Lead{danaDmArrived ? ' · sent you a message' : ''}</span>
+                          </div>
+                          {danaDmArrived && (
+                            <button
+                              className="call2-row-act"
+                              aria-label="Read Dana's message"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                openPanelDm('dana')
+                              }}
+                            >
+                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                              </svg>
+                            </button>
+                          )}
+                        </div>
+                        {danaDmArrived && (
+                          <button
+                            className={`call2-inline-msg ${danaDmUnread ? 'unread' : ''}`}
+                            onClick={() => openPanelDm('dana')}
+                            aria-label="Open Dana's message"
+                          >
+                            <span className="call2-inline-msg-text">{DANA_DM[0]}</span>
+                            <span className="call2-inline-msg-open">Open</span>
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  {panelDm && (
+                    <button className="call2-dm-dock" onClick={() => setPanelTab('dm')} aria-label={`Expand message with ${dmName(panelDm)}`}>
+                      <span className="call2-av small" style={{ background: speakerColor(dmName(panelDm)) }}>
+                        {dmName(panelDm)[0]}
+                      </span>
+                      <span className="call2-dm-dock-main">
+                        <strong>{panelDm === 'dana' ? 'Dana Kwon' : dmName(panelDm)}</strong>
+                        <span>{dmLastLine(panelDm)}</span>
+                      </span>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="6 15 12 9 18 15" />
+                      </svg>
+                    </button>
+                  )}
+                </>
+              ) : panelTab === 'chat' ? (
+                <>
+                  <div className="call2-panel-head">Chat</div>
+                  <div className="call2-scroll">
+                    <div className="call2-group">Private messages</div>
+                    {danaDmArrived && (
+                      <div className={`call2-row ${danaDmUnread ? 'unread' : ''}`} onClick={() => openPanelDm('dana')}>
+                        <div className="call2-av" style={{ background: speakerColor('Dana') }}>D</div>
+                        <div className="call2-row-main">
+                          <strong>Dana Kwon</strong>
+                          <span className="call2-preview">{DANA_DM[DANA_DM.length - 1]}</span>
+                        </div>
+                        {danaDmUnread && <span className="call2-unread" />}
+                      </div>
+                    )}
+                    {NPC_ORDER.map((id) => {
+                      const t = threads[id]
+                      const last = t.messages[t.messages.length - 1]
+                      return (
+                        <div key={id} className="call2-row" onClick={() => openPanelDm(id)}>
+                          <div className="call2-av" style={{ background: speakerColor(t.displayName) }}>{t.displayName[0]}</div>
+                          <div className="call2-row-main">
+                            <strong>{t.displayName}</strong>
+                            <span className="call2-preview">
+                              {last ? `${last.role === 'user' ? 'You: ' : ''}${last.text}` : 'No messages yet'}
+                            </span>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </>
+              ) : panelTab === 'dm' && panelDm ? (
+                <>
+                  <div className="call2-panel-head">
+                    <div className="call2-av small" style={{ background: speakerColor(dmName(panelDm)) }}>
+                      {dmName(panelDm)[0]}
+                    </div>
+                    <span className="call2-dm-name">{panelDm === 'dana' ? 'Dana Kwon' : dmName(panelDm)}</span>
+                    <div className="call2-head-actions">
+                      <button className="call2-head-btn" aria-label="Minimise message" title="Minimise" onClick={() => setPanelTab('people')}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                          <line x1="5" y1="12" x2="19" y2="12" />
+                        </svg>
+                      </button>
+                      <button className="call2-head-btn" aria-label="Close message" title="Close" onClick={closePanelDm}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="captions" ref={panelDm === 'dana' ? undefined : scrollRef}>
+                    <div className="call2-private">
+                      Private. Only you and {dmName(panelDm)} see this.
+                    </div>
+                    {(panelDm === 'dana'
+                      ? DANA_DM.map((text) => ({ speaker: 'Dana', text }))
+                      : threads[panelDm].messages.map((m) => ({ speaker: m.role === 'user' ? 'You' : dmName(panelDm), text: m.text }))
+                    ).map((line, i) => (
+                      <div key={i} className={`caption-line speaker-${line.speaker.toLowerCase()} caption-past`}>
                         <div className="caption-avatar" style={{ background: speakerColor(line.speaker) }}>
                           {line.speaker[0]}
                         </div>
@@ -1251,69 +1498,89 @@ function App() {
                           <span className="caption-text">{line.text}</span>
                         </div>
                       </div>
-                    )
-                  })}
-                  {zoomSending && !liveCaption && (
-                    <div className="caption-line caption-current speaker-system">
-                      <div className="caption-avatar" style={{ background: speakerColor('Room') }}>
-                        R
-                      </div>
-                      <div className="caption-bubble">
-                        <span className="caption-speaker">Room</span>
-                        <span className="caption-text">...reacting...</span>
-                      </div>
+                    ))}
+                    {panelDm !== 'dana' && isTyping && activeNpc === panelDm && (
+                      <div className="call2-typing">{dmName(panelDm)} is typing…</div>
+                    )}
+                  </div>
+                  {panelDm === 'dana' ? (
+                    <div className="call2-readonly">Dana is in another meeting. You can't reply here yet.</div>
+                  ) : (
+                    <div className="team-composer">
+                      <input
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={handleKeyDown}
+                        placeholder={sessionId ? `Message ${threads[panelDm].displayName} privately` : 'Connecting...'}
+                        disabled={!sessionId || isTyping}
+                      />
+                      <button onClick={sendMessage} disabled={!sessionId || isTyping || !draft.trim()}>
+                        Send
+                      </button>
                     </div>
                   )}
-                </div>
+                </>
               ) : (
-                <div className="captions">
-                  {thimbleMessages.length === 0 ? (
-                    <div className="stage-empty">Past messages with Thimble appear here.</div>
-                  ) : (
-                    thimbleMessages.map((m, i) => {
-                      const speaker = m.role === 'you' ? 'You' : 'Thimble'
+                <>
+                  <div className="call2-panel-head">Transcript</div>
+                  <div className="captions" ref={zoomScrollRef}>
+                    {zoom.transcript.map((line, i) => {
+                      const isLast = i === zoom.transcript.length - 1 && !zoomSending && !liveCaption
                       return (
-                        <div key={i} className={`caption-line ${m.role === 'you' ? 'speaker-you' : ''}`}>
-                          <div className="caption-avatar" style={{ background: speakerColor(speaker) }}>
-                            {speaker[0]}
+                        <div
+                          key={i}
+                          className={`caption-line speaker-${line.speaker.toLowerCase()} ${isLast ? 'caption-current' : 'caption-past'}`}
+                        >
+                          <div className="caption-avatar" style={{ background: speakerColor(line.speaker) }}>
+                            {line.speaker[0]}
                           </div>
                           <div className="caption-bubble">
-                            <span className="caption-speaker">{speaker}</span>
-                            <span className="caption-text">{m.text}</span>
+                            <span className="caption-speaker">{line.speaker}</span>
+                            <span className="caption-text">{line.text}</span>
                           </div>
                         </div>
                       )
-                    })
-                  )}
-                </div>
-              )}
-
-              {lastVerdict && (
-                <div className="decisions-strip">
-                  <div className="decisions-label">Last read</div>
-                  <div style={{ fontSize: 12 }}>
-                    structural cause: <strong>{String(lastVerdict.names_structural_cause)}</strong> · Δtension{' '}
-                    <strong>{lastVerdict.room_tension_delta}</strong>
+                    })}
+                    {zoomSending && !liveCaption && (
+                      <div className="caption-line caption-current speaker-system">
+                        <div className="caption-avatar" style={{ background: speakerColor('Room') }}>
+                          R
+                        </div>
+                        <div className="caption-bubble">
+                          <span className="caption-speaker">Room</span>
+                          <span className="caption-text">...reacting...</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
+
+                  {lastVerdict && (
+                    <div className="decisions-strip">
+                      <div className="decisions-label">Last read</div>
+                      <div style={{ fontSize: 12 }}>
+                        structural cause: <strong>{String(lastVerdict.names_structural_cause)}</strong> · Δtension{' '}
+                        <strong>{lastVerdict.room_tension_delta}</strong>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="team-composer">
+                    <input
+                      value={zoomDraft}
+                      onChange={(e) => setZoomDraft(e.target.value)}
+                      onKeyDown={handleZoomKeyDown}
+                      placeholder={
+                        zoom.resolved ? 'Call resolved.' : isMicOpen ? 'Say something to the room…' : 'Unmute to speak…'
+                      }
+                      disabled={!sessionId || zoomSending || zoom.resolved || !isMicOpen}
+                    />
+                    <button onClick={sendZoomIntervene} disabled={!sessionId || zoomSending || zoom.resolved || !isMicOpen || !zoomDraft.trim()}>
+                      Send
+                    </button>
+                  </div>
+                </>
               )}
-
-
-              <div className="team-composer">
-                <input
-                  value={zoomDraft}
-                  onChange={(e) => setZoomDraft(e.target.value)}
-                  onKeyDown={handleZoomKeyDown}
-                  placeholder={
-                    zoom.resolved ? 'Call resolved.' : isMicOpen ? 'Say something to the room…' : 'Unmute to speak…'
-                  }
-                  disabled={!sessionId || zoomSending || zoom.resolved || !isMicOpen}
-                />
-                <button onClick={sendZoomIntervene} disabled={!sessionId || zoomSending || zoom.resolved || !isMicOpen || !zoomDraft.trim()}>
-                  Send
-                </button>
-              </div>
-            </div>
+            </aside>
           </div>
 
           {overlayPersonId && (
@@ -1341,35 +1608,6 @@ function App() {
                   </div>
                 )
               })()}
-            </div>
-          )}
-
-          {isPeopleOverlayOpen && (
-            <div className="person-overlay" onClick={() => setIsPeopleOverlayOpen(false)}>
-              <div className="onboarding-card people-overlay-card" onClick={(e) => e.stopPropagation()}>
-                <div className="chat-header" style={{ padding: '0 0 14px' }}>
-                  <span className="dm-name">Who's who</span>
-                </div>
-                <div className="people-body">
-                  {PEOPLE.map((p) => (
-                    <div key={p.id} className="person-card">
-                      <div className="person-avatar">{p.name[0]}</div>
-                      <div className="person-info">
-                        <div className="person-head">
-                          <strong>{p.name}</strong>
-                          <span className="person-title">{p.title}</span>
-                        </div>
-                        <div className="person-team">{p.team}</div>
-                        <p className="person-relationship">{p.relationship}</p>
-                        <p className="person-what">{p.whatHappened}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <button className="onboarding-dismiss" onClick={() => setIsPeopleOverlayOpen(false)}>
-                  Close
-                </button>
-              </div>
             </div>
           )}
 
@@ -1448,7 +1686,7 @@ function App() {
                 title={voiceEnabled ? 'Mute voices' : 'Unmute voices'}
                 onClick={toggleVoices}
               >
-                {voiceEnabled ? '🔊' : '🔇'}
+                <SpeakerIcon on={voiceEnabled} />
               </button>
               <button className="meeting-side-toggle-btn" aria-label="Show transcript" onClick={() => setIsMeetingSideOpen(true)}>
                 💬
@@ -1497,7 +1735,7 @@ function App() {
               </div>
 
               <div className="stage-row">
-              <div className="stage">
+              <div className={`stage ${thimblePeek && !isThimbleOpen ? 'peek-clear' : ''}`}>
                 {retro.phase === 'break' ? (
                   <div className="stage-empty">Meeting on hold — DM whoever you want to talk to, then resume.</div>
                 ) : retro.phase === 'resolved' ? (
@@ -1506,15 +1744,14 @@ function App() {
                   <div className="stage-empty">Waiting for the call to start…</div>
                 ) : speakingName && speakingName !== 'You' ? (
                   <div className="stage-speaker">
-                    <div className="stage-avatar">{speakingName[0]}</div>
-                    <div className="stage-pill">{speakingName} is speaking</div>
+                    <div className="stage-avatar" style={{ background: speakerColor(speakingName) }}>{speakingName[0]}</div>
                   </div>
                 ) : (
                   <div className="stage-empty">Waiting for someone to speak…</div>
                 )}
                 {liveCaption && (
                   <div className="stage-caption" aria-live="polite">
-                    {liveCaption.speaker !== 'System' && <span className="stage-caption-speaker">{liveCaption.speaker}</span>}
+                    {liveCaption.speaker !== 'System' && <span className="stage-caption-speaker">{liveCaption.speaker} is speaking</span>}
                     <span className="stage-caption-text">{liveCaption.text}</span>
                   </div>
                 )}
@@ -1686,10 +1923,10 @@ function App() {
 
           <div className="meeting-main" style={{ padding: '20px', flex: '1 1 auto' }}>
             <div className="participant-row">
-              {['Dana', 'Marcus', 'Priya', 'Devon'].map((name) => {
+              {['Dana', 'Marcus', 'Priya', 'Theo'].map((name) => {
                 const activeLine = [...RECORDING_SCRIPT].reverse().find((l) => l.t <= recordingPosition)
                 const isSpeaking = recordingPlaying && activeLine && activeLine.speaker === name && recordingPosition - activeLine.t < 4
-                const color = name === 'Dana' ? '#E9B949' : PARTICIPANT_COLOR[name.toLowerCase() as NpcId] ?? '#5C8676'
+                const color = speakerColor(name)
                 return (
                   <div key={name} className={`participant-tile ${isSpeaking ? 'speaking' : ''}`}>
                     <div className="participant-card">
@@ -1851,28 +2088,6 @@ function App() {
         </button>
       ) : null}
 
-      {/* The sidebar is hidden in calls, so Dana's DM announces itself here. */}
-      {view === 'zoom' && danaDmUnread && !danaToastDismissed && (
-        <div className="message-toast" role="status">
-          <button
-            className="message-toast-body"
-            onClick={() => {
-              setView('dana')
-              setDanaDmUnread(false)
-            }}
-          >
-            <span className="message-toast-avatar" style={{ background: speakerColor('Dana') }}>D</span>
-            <span className="message-toast-text">
-              <strong>Dana Kwon</strong>
-              <span>{DANA_DM[0]}</span>
-            </span>
-          </button>
-          <button className="message-toast-close" aria-label="Dismiss" onClick={() => setDanaToastDismissed(true)}>
-            ×
-          </button>
-        </div>
-      )}
-
       {windCutscene && (
         <div className="wind-cutscene">
           <WindClock from={windCutscene.from} to={windCutscene.to} size={140} />
@@ -1884,6 +2099,23 @@ function App() {
       )}
 
     </div>
+  )
+}
+
+function SpeakerIcon({ on }: { on: boolean }) {
+  // Feather volume-2 / volume-x, to match the other call icons
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      {on ? (
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+      ) : (
+        <>
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </>
+      )}
+    </svg>
   )
 }
 

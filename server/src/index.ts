@@ -9,6 +9,7 @@ import {
   ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE,
   ZOOM_JUDGE_RESPONSE_SCHEMA,
   ZOOM_OPENING_SCRIPT,
+  ZOOM_SIDE_CHAT_SCRIPT,
   type ZoomJudgeTurn,
 } from "./prompts/zoomJudge.js";
 import {
@@ -215,7 +216,7 @@ app.post("/api/zoom/:sessionId/start", (req, res) => {
     session.zoom.transcript = [...ZOOM_OPENING_SCRIPT];
   }
 
-  res.json(session.zoom);
+  res.json({ ...session.zoom, sideChat: ZOOM_SIDE_CHAT_SCRIPT });
 });
 
 app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
@@ -260,7 +261,7 @@ app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
     session.zoom.transcript.push(
       { speaker: "Marcus", text: verdict.marcus_reaction },
       { speaker: "Priya", text: verdict.priya_reaction },
-      { speaker: "Devon", text: verdict.devon_reaction }
+      { speaker: "Theo", text: verdict.devon_reaction }
     );
 
     if (verdict.resolved) {
