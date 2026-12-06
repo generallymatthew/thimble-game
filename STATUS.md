@@ -42,6 +42,12 @@ works without bringing their own conflict to it.
 6. **The quiet room.** Thimble flags that someone needs to say something.
    Meanwhile Marcus and Theo chat in the background about a database schema
    migration only they care about. That chat stops as soon as you speak.
+7. **Leave and update Dana.** Once the team agrees, Thimble suggests leaving.
+   Leave ends the call and opens Dana's thread, which now takes replies. Dana
+   (Vertex AI, `/api/zoom/:id/dana-update`) checks your update against the
+   transcript: she asks for detail if it's vague and questions claims the
+   transcript doesn't show. Once she has the picture, or after three
+   messages, the stage shows "Game complete" with Play again.
 
 ## Call layout
 
@@ -62,9 +68,8 @@ works without bringing their own conflict to it.
   hotfix story, not the story points one.
 - **Scoring check.** Your intro is now part of the transcript the judge reads.
   Not yet checked whether that affects scoring.
-- **Leave** still drops you on the Who's who page. What it should do is open.
-- **Dana's thread** is read-only. Replying to her after the meeting is the
-  intended update step and isn't built.
+- **Mission checklist** on the home screen doesn't tick off as you play.
+- **Leaving before Dana does** still shows her "sorry to drop off" message.
 - **The retro scene** still uses the old call layout.
 - **Unused styles:** `.message-toast` and `.onboarding-rules` in `App.css`.
 

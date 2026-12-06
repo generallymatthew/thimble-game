@@ -23,6 +23,12 @@ import {
   RETRO_AFTERMATH_SCRIPT,
   type RetroJudgeTurn,
 } from "./prompts/retroJudge.js";
+import {
+  DANA_UPDATE_SYSTEM_PROMPT_TEMPLATE,
+  DANA_UPDATE_RESPONSE_SCHEMA,
+  DANA_UPDATE_MAX_TURNS,
+  type DanaUpdateTurn,
+} from "./prompts/danaUpdate.js";
 
 const app = express();
 // Render (and most hosts) sit behind one proxy; trust it so req.ip is the
@@ -69,6 +75,8 @@ interface Session {
   unlockedConstraints: Set<string>;
   zoom: ZoomState;
   retro: RetroState;
+  // Your private messages with Dana after the meeting.
+  danaThread: { role: "you" | "dana"; text: string }[];
 }
 
 // In-memory only, cleared on server restart — no persistence, matches the zero-retention stance.
@@ -92,6 +100,7 @@ app.post("/api/session", (_req, res) => {
     unlockedConstraints: new Set(),
     zoom: { started: false, tension: 60, resolved: false, transcript: [] },
     retro: { phase: "not_started", tension: 60, resolved: false, transcript: [], danaReply: null },
+    danaThread: [],
   });
 
   res.json({
@@ -291,6 +300,76 @@ app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
 
     res.json({ verdict, zoom: session.zoom });
   } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
+  }
+});
+
+// After the meeting you update Dana, your manager. She checks what you say
+// against the transcript and replies in character until she has the picture.
+app.post("/api/zoom/:sessionId/dana-update", async (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+
+  const playerMessage: string = typeof req.body.message === "string" ? req.body.message.slice(0, 1500) : "";
+  if (!playerMessage.trim()) {
+    res.status(400).json({ error: "message is required" });
+    return;
+  }
+
+  const yourTurns = session.danaThread.filter((m) => m.role === "you").length + 1;
+  if (yourTurns > DANA_UPDATE_MAX_TURNS + 2) {
+    res.status(400).json({ error: "Dana has wrapped up this conversation." });
+    return;
+  }
+
+  // The client's transcript can carry lines the server never saw (your intro,
+  // anything said before you left), so it may send its own copy.
+  const clientTranscript: { speaker: string; text: string }[] = Array.isArray(req.body.transcript)
+    ? req.body.transcript.slice(-120)
+    : [];
+  const lines = clientTranscript.length > 0 ? clientTranscript : session.zoom.transcript;
+  const transcript = lines
+    .filter((l) => typeof l?.speaker === "string" && typeof l?.text === "string" && l.speaker !== "Thimble")
+    .map((l) => `${l.speaker}: ${l.text.slice(0, 600)}`)
+    .join("\n");
+
+  const systemPrompt = DANA_UPDATE_SYSTEM_PROMPT_TEMPLATE.replace("{{transcript}}", transcript || "(nothing recorded)")
+    .replace(
+      "{{resolved_text}}",
+      session.zoom.resolved ? "did reach an agreement by the end of the meeting" : "did not clearly reach an agreement"
+    )
+    .replace(
+      "{{turn_limit_note}}",
+      yourTurns >= DANA_UPDATE_MAX_TURNS ? "last message, so this is your final reply" : "message number " + yourTurns
+    );
+
+  session.danaThread.push({ role: "you", text: playerMessage });
+
+  try {
+    const response = await ai.models.generateContent({
+      model: NPC_MODEL,
+      contents: session.danaThread.map((m) => ({
+        role: m.role === "you" ? "user" : "model",
+        parts: [{ text: m.text }],
+      })),
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1024,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseSchema: DANA_UPDATE_RESPONSE_SCHEMA,
+      },
+    });
+    const turn = JSON.parse(response.text ?? "{}") as DanaUpdateTurn;
+    const satisfied = turn.satisfied || yourTurns >= DANA_UPDATE_MAX_TURNS;
+    session.danaThread.push({ role: "dana", text: turn.reply });
+    res.json({ reply: turn.reply, satisfied });
+  } catch (err) {
+    session.danaThread.pop();
     console.error(err);
     res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
   }

@@ -343,6 +343,15 @@ function App() {
   const [hasStarted, setHasStarted] = useState(false)
   const hasJoinedZoomRef = useRef(false)
   const [danaInCall, setDanaInCall] = useState(true)
+  // After you leave the call, you message Dana with an update. She replies
+  // until she has the picture (satisfied), which ends the game.
+  const [meetingOver, setMeetingOver] = useState(false)
+  const leftCallRef = useRef(false)
+  const [danaThread, setDanaThread] = useState<{ role: 'you' | 'dana'; text: string }[]>([])
+  const [danaUpdateDraft, setDanaUpdateDraft] = useState('')
+  const [danaUpdateSending, setDanaUpdateSending] = useState(false)
+  const [danaSatisfied, setDanaSatisfied] = useState(false)
+  const danaScrollRef = useRef<HTMLDivElement>(null)
   const [danaDmArrived, setDanaDmArrived] = useState(false)
   const [danaDmUnread, setDanaDmUnread] = useState(false)
 
@@ -423,6 +432,18 @@ function App() {
     return () => timers.forEach(clearTimeout)
   }, [hasStarted])
 
+  // Once the team lands somewhere, Thimble points you to the next step.
+  useEffect(() => {
+    if (zoom.resolved && !leftCallRef.current) {
+      thimbleSays("Nice work. The team has a way forward. Leave the call when you're ready, then update Dana.")
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoom.resolved])
+
+  useEffect(() => {
+    danaScrollRef.current?.scrollTo({ top: danaScrollRef.current.scrollHeight, behavior: 'smooth' })
+  }, [danaThread, danaUpdateSending, panelDm])
+
   useEffect(() => {
     thimbleScrollRef.current?.scrollTo({ top: thimbleScrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [thimbleMessages, thimbleTyping, isThimbleOpen])
@@ -487,6 +508,7 @@ function App() {
   ) {
     try {
       for (const line of lines) {
+        if (leftCallRef.current) break
         // Your turn to introduce yourself: Thimble offers a line and the call
         // waits for you to send it, then shows it as your caption.
         if (line.event === 'your_intro') {
@@ -510,10 +532,56 @@ function App() {
         setLiveCaption(line)
         await speakLine(line.speaker, line.text)
         setLiveCaption(null)
+        if (leftCallRef.current) break
         append(line)
       }
     } finally {
       setLiveCaption(null)
+    }
+  }
+
+  // Leaving ends the meeting for you. Dana's thread opens so you can update her.
+  function leaveCall() {
+    if (leftCallRef.current) return
+    leftCallRef.current = true
+    stopSideChat()
+    stopSpeech()
+    introResolveRef.current?.()
+    introResolveRef.current = null
+    setIntroSuggestion(null)
+    setLiveCaption(null)
+    setSpeakingName(null)
+    setMeetingOver(true)
+    setDanaInCall(false)
+    setDanaDmArrived(true)
+    openPanelDm('dana')
+    thimbleSays(
+      "The meeting's over. Dana asked for an update, so message her and tell her how it went. Say what the team agreed on, or what's still open.",
+    )
+  }
+
+  async function sendDanaUpdate() {
+    const text = danaUpdateDraft.trim()
+    if (!text || !sessionId || danaUpdateSending || danaSatisfied) return
+    setDanaUpdateDraft('')
+    setDanaUpdateSending(true)
+    setDanaThread((t) => [...t, { role: 'you', text }])
+    try {
+      const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/dana-update`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, transcript: zoom.transcript }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+      const data: { reply: string; satisfied: boolean } = await res.json()
+      // A short pause so Dana seems to be typing, not answering instantly.
+      await sleep(900)
+      setDanaThread((t) => [...t, { role: 'dana', text: data.reply }])
+      if (data.satisfied) setDanaSatisfied(true)
+    } catch {
+      setDanaThread((t) => [...t, { role: 'dana', text: "sorry, my connection dropped. can you send that again?" }])
+    } finally {
+      setDanaUpdateSending(false)
     }
   }
 
@@ -929,7 +997,10 @@ function App() {
   }
 
   function dmLastLine(who: NpcId | 'dana') {
-    if (who === 'dana') return DANA_DM[DANA_DM.length - 1]
+    if (who === 'dana') {
+      const last = danaThread[danaThread.length - 1]
+      return last ? `${last.role === 'you' ? 'You: ' : ''}${last.text}` : DANA_DM[DANA_DM.length - 1]
+    }
     const messages = threads?.[who].messages ?? []
     const last = messages[messages.length - 1]
     return last ? `${last.role === 'user' ? 'You: ' : ''}${last.text}` : 'No messages yet'
@@ -1327,7 +1398,7 @@ function App() {
                   </svg>
                   Mic
                 </button>
-                <button className="call2-leave" onClick={() => { stopSpeech(); setView('people') }}>
+                <button className="call2-leave" onClick={leaveCall} disabled={meetingOver}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                     <path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6" />
                     <path d="M2 2l20 20" />
@@ -1399,6 +1470,30 @@ function App() {
                     {liveCaption && (
                       <div className="call2-caption" aria-live="polite">
                         {liveCaption.text}
+                      </div>
+                    )}
+                  </div>
+                ) : meetingOver ? (
+                  <div className="call2-speaker">
+                    {danaSatisfied ? (
+                      <div className="call2-end-card" role="status">
+                        <div className="call2-end-badge">Game complete</div>
+                        <h2>{zoom.resolved ? 'The team found a way forward' : 'The meeting is over'}</h2>
+                        <p>
+                          {zoom.resolved
+                            ? "You stepped in when the room went quiet, the team landed on a plan, and Dana's up to date."
+                            : "The team didn't settle it this time, but Dana knows where things stand and what happens next."}
+                        </p>
+                        <button onClick={() => window.location.reload()}>Play again</button>
+                      </div>
+                    ) : (
+                      <div className="call2-end-card">
+                        <div className="call2-end-badge">You left the meeting</div>
+                        <h2>Update Dana</h2>
+                        <p>She asked to hear how it went. Tell her what the team agreed on, or what's still open.</p>
+                        {panelDm !== 'dana' || panelTab !== 'dm' ? (
+                          <button onClick={() => openPanelDm('dana')}>Message Dana</button>
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -1541,7 +1636,7 @@ function App() {
                         <div className="call2-av" style={{ background: speakerColor('Dana') }}>D</div>
                         <div className="call2-row-main">
                           <strong>Dana Kwon</strong>
-                          <span className="call2-preview">{DANA_DM[DANA_DM.length - 1]}</span>
+                          <span className="call2-preview">{dmLastLine('dana')}</span>
                         </div>
                         {danaDmUnread && <span className="call2-unread" />}
                       </div>
@@ -1584,12 +1679,15 @@ function App() {
                       </button>
                     </div>
                   </div>
-                  <div className="captions" ref={panelDm === 'dana' ? undefined : scrollRef}>
+                  <div className="captions" ref={panelDm === 'dana' ? danaScrollRef : scrollRef}>
                     <div className="call2-private">
                       Private. Only you and {dmName(panelDm)} see this.
                     </div>
                     {(panelDm === 'dana'
-                      ? DANA_DM.map((text) => ({ speaker: 'Dana', text }))
+                      ? [
+                          ...DANA_DM.map((text) => ({ speaker: 'Dana', text })),
+                          ...danaThread.map((m) => ({ speaker: m.role === 'you' ? 'You' : 'Dana', text: m.text })),
+                        ]
                       : threads[panelDm].messages.map((m) => ({ speaker: m.role === 'user' ? 'You' : dmName(panelDm), text: m.text }))
                     ).map((line, i) => (
                       <div key={i} className={`caption-line speaker-${line.speaker.toLowerCase()} caption-past`}>
@@ -1602,12 +1700,31 @@ function App() {
                         </div>
                       </div>
                     ))}
+                    {panelDm === 'dana' && danaUpdateSending && <div className="call2-typing">Dana is typing…</div>}
                     {panelDm !== 'dana' && isTyping && activeNpc === panelDm && (
                       <div className="call2-typing">{dmName(panelDm)} is typing…</div>
                     )}
                   </div>
-                  {panelDm === 'dana' ? (
-                    <div className="call2-readonly">Dana is in another meeting. You can't reply here yet.</div>
+                  {panelDm === 'dana' && !meetingOver ? (
+                    <div className="call2-readonly">Dana is in another meeting. Message her once you've left the call.</div>
+                  ) : panelDm === 'dana' && danaSatisfied ? (
+                    <div className="call2-readonly">Dana's up to date.</div>
+                  ) : panelDm === 'dana' ? (
+                    <div className="team-composer">
+                      <input
+                        value={danaUpdateDraft}
+                        onChange={(e) => setDanaUpdateDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') sendDanaUpdate()
+                        }}
+                        placeholder="Tell Dana how it went"
+                        disabled={!sessionId || danaUpdateSending}
+                        autoFocus
+                      />
+                      <button onClick={sendDanaUpdate} disabled={!sessionId || danaUpdateSending || !danaUpdateDraft.trim()}>
+                        Send
+                      </button>
+                    </div>
                   ) : (
                     <div className="team-composer">
                       <input
@@ -1675,9 +1792,9 @@ function App() {
                       placeholder={
                         zoom.resolved ? 'Call resolved.' : isMicOpen ? 'Say something to the room…' : 'Unmute to speak…'
                       }
-                      disabled={!sessionId || zoomSending || zoom.resolved || !isMicOpen}
+                      disabled={!sessionId || zoomSending || zoom.resolved || meetingOver || !isMicOpen}
                     />
-                    <button onClick={sendZoomIntervene} disabled={!sessionId || zoomSending || zoom.resolved || !isMicOpen || !zoomDraft.trim()}>
+                    <button onClick={sendZoomIntervene} disabled={!sessionId || zoomSending || zoom.resolved || meetingOver || !isMicOpen || !zoomDraft.trim()}>
                       Send
                     </button>
                   </div>
