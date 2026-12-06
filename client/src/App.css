@@ -3293,3 +3293,116 @@ body {
   transform: translateY(3px);
   box-shadow: 0 1px 0 #C25E74;
 }
+
+/* Thimble takes over the stage during Marcus and Theo's side chat. The call
+   carries on underneath, shown as a single live line at the bottom. */
+.thimble-takeover {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  background: #F6F1E7;
+  color: #17372E;
+  border-radius: 16px;
+  overflow: hidden;
+  animation: thimble-message-in 320ms ease-out both;
+}
+
+.thimble-takeover-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(23, 55, 46, 0.12);
+}
+
+.thimble-takeover-head .thimble-avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.thimble-takeover-head div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.thimble-takeover-head strong {
+  font-size: 15px;
+}
+
+.thimble-takeover-head span:not(.thimble-avatar) {
+  font-size: 12px;
+  color: rgba(23, 55, 46, 0.6);
+}
+
+.thimble-takeover-head .call2-head-btn {
+  color: #17372E;
+}
+
+.thimble-takeover-chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.thimble-takeover-chat .thimble-messages {
+  padding: 20px 24px;
+}
+
+.thimble-takeover-chat .thimble-message {
+  font-size: 15px;
+  max-width: min(560px, 85%);
+}
+
+.thimble-takeover-chat .composer {
+  padding: 12px 16px;
+  border-top: 1px solid rgba(23, 55, 46, 0.12);
+}
+
+.thimble-takeover-chat .composer input {
+  background: #FFFFFF;
+  color: #17372E;
+  border-color: rgba(23, 55, 46, 0.2);
+  min-width: 0;
+}
+
+.thimble-takeover-chat .composer button {
+  background: #17372E;
+  color: #F6F1E7;
+}
+
+.thimble-takeover-call {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #17372E;
+  color: rgba(246, 241, 231, 0.75);
+  font-size: 12px;
+}
+
+.thimble-takeover-live {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.thimble-takeover-live strong {
+  color: #F6F1E7;
+}
+
+.thimble-takeover-call button {
+  flex: none;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: #F3829A;
+  color: #17372E;
+  font: 800 13px 'Manrope', sans-serif;
+  cursor: pointer;
+}

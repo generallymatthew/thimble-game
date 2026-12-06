@@ -1,6 +1,6 @@
 # Thimble game: status
 
-Last updated: 5 December 2026
+Last updated: 6 December 2026
 
 ## What the game is
 
@@ -39,15 +39,22 @@ works without bringing their own conflict to it.
 5. **Dana leaves.** She says she has to jump to another call. Her message then
    appears under her row in the People list: you're the project lead, step in
    and help the team, and update her once the meeting's over.
-6. **The quiet room.** Thimble flags that someone needs to say something.
-   Meanwhile Marcus and Theo chat in the background about a database schema
-   migration only they care about. That chat stops as soon as you speak.
+6. **The quiet room.** Thimble takes over the stage and asks what you think
+   is going on, while Marcus and Theo chat in the background about a database
+   schema migration only they care about (shown in a strip under Thimble).
+   "Speak to the room" unmutes you; the side chat stops as soon as you speak.
+   The judge reads the whole call, and the team agrees once your plan gives
+   Priya something for leadership by a set time, frames it as a forecast, and
+   gives Theo a part.
 7. **Leave and update Dana.** Once the team agrees, Thimble suggests leaving.
    Leave ends the call and opens Dana's thread, which now takes replies. Dana
    (Vertex AI, `/api/zoom/:id/dana-update`) checks your update against the
    transcript: she asks for detail if it's vague and questions claims the
    transcript doesn't show. Once she has the picture, or after three
    messages, the stage shows "Game complete" with Play again.
+
+The full flow, every scripted line and screenshots of each screen are in
+`GAME_FLOW.md` (images in `docs/screens/`).
 
 ## Call layout
 
@@ -63,11 +70,10 @@ works without bringing their own conflict to it.
 
 ## Not done yet
 
-- **Story mismatch.** The NPC chat prompts, the judge's ground truth, the
-  ticket, Monday's call recording and the Who's who page still tell the older
-  hotfix story, not the story points one.
-- **Scoring check.** Your intro is now part of the transcript the judge reads.
-  Not yet checked whether that affects scoring.
+- **Story mismatch.** The NPC chat prompts, Thimble's prompt, the ticket,
+  Monday's call recording and the Who's who page still tell the older hotfix
+  story, not the story points one. (The call judge was updated on
+  6 December 2026.)
 - **Mission checklist** on the home screen doesn't tick off as you play.
 - **Leaving before Dana does** still shows her "sorry to drop off" message.
 - **The retro scene** still uses the old call layout.

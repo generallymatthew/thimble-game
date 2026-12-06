@@ -270,7 +270,16 @@ app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
 
   const unlocked =
     session.unlockedConstraints.size > 0 ? [...session.unlockedConstraints].join(", ") : "nothing unlocked yet";
-  const systemPrompt = ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked);
+  // The judge sees the whole call, so the team remembers what they've said.
+  const transcript = session.zoom.transcript
+    .filter((l) => l.speaker !== "Thimble")
+    .slice(-80)
+    .map((l) => `${l.speaker}: ${l.text}`)
+    .join("\n");
+  const systemPrompt = ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked).replace(
+    "{{transcript}}",
+    transcript
+  );
 
   try {
     const response = await ai.models.generateContent({

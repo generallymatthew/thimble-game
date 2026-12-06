@@ -72,7 +72,6 @@ interface ZoomInterveneResult {
   verdict: {
     names_structural_cause: boolean
     blames_individual: boolean
-    violates_recorded_call_secrecy: boolean
     leaked_unearned_info: boolean
     room_tension_delta: number
     resolved: boolean
@@ -287,6 +286,8 @@ function App() {
   const [hasUnread, setHasUnread] = useState(false)
   const [thimbleMessages, setThimbleMessages] = useState<ThimbleMessage[]>([])
   const [thimbleDraft, setThimbleDraft] = useState('')
+  const thimbleMessagesRef = useRef<ThimbleMessage[]>([])
+  thimbleMessagesRef.current = thimbleMessages
   // Starts true: Thimble "types" its welcome in, one message at a time.
   const [thimbleTyping, setThimbleTyping] = useState(true)
   // Thimble's latest unread message, shown as a bubble peeking out of its button.
@@ -346,6 +347,12 @@ function App() {
   // After you leave the call, you message Dana with an update. She replies
   // until she has the picture (satisfied), which ends the game.
   const [meetingOver, setMeetingOver] = useState(false)
+  // While Marcus and Theo drift into their side chat, Thimble takes over the
+  // stage to talk with you about how the meeting is going.
+  const [thimbleTakeover, setThimbleTakeover] = useState(false)
+  // Where the takeover's conversation starts in Thimble's history, so the
+  // stage shows only the new conversation.
+  const [takeoverFrom, setTakeoverFrom] = useState(0)
   const leftCallRef = useRef(false)
   const [danaThread, setDanaThread] = useState<{ role: 'you' | 'dana'; text: string }[]>([])
   const [danaUpdateDraft, setDanaUpdateDraft] = useState('')
@@ -526,6 +533,15 @@ function App() {
         }
         // Thimble is private to the player: its lines skip the call entirely.
         if (line.speaker === 'Thimble') {
+          if (line.event === 'thimble_takeover') {
+            setIsThimbleOpen(false)
+            setTakeoverFrom(thimbleMessagesRef.current.length)
+            setThimbleTakeover(true)
+          }
+          // A typing beat before each line, so Thimble reads like it's talking.
+          setThimbleTyping(true)
+          await sleep(1100)
+          setThimbleTyping(false)
           thimbleSays(line.text)
           continue
         }
@@ -540,11 +556,25 @@ function App() {
     }
   }
 
+  function endTakeover() {
+    setThimbleTakeover(false)
+    setThimblePeek(null)
+    setHasUnread(false)
+  }
+
+  // From the takeover straight to talking: unmute and open the Transcript.
+  function speakToRoom() {
+    endTakeover()
+    setPanelTab('transcript')
+    setIsMicOpen(true)
+  }
+
   // Leaving ends the meeting for you. Dana's thread opens so you can update her.
   function leaveCall() {
     if (leftCallRef.current) return
     leftCallRef.current = true
     stopSideChat()
+    endTakeover()
     stopSpeech()
     introResolveRef.current?.()
     introResolveRef.current = null
@@ -676,6 +706,7 @@ function App() {
     if (!text || !sessionId || zoomSending || zoom.resolved) return
 
     stopSideChat()
+    endTakeover()
     setZoomDraft('')
     setZoomSending(true)
     setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'You', text }] }))
@@ -943,7 +974,7 @@ function App() {
           Private sounding board — nobody in the workspace can see this. Ask if you're stuck.
         </div>
       )}
-      {thimbleMessages.map((m, i) => (
+      {(thimbleTakeover ? thimbleMessages.slice(takeoverFrom) : thimbleMessages).map((m, i) => (
         <div key={i} className={`thimble-message ${m.role}`}>
           {m.text}
         </div>
@@ -1029,7 +1060,7 @@ function App() {
   // In calls, Thimble's button sits at the right end of the call controls.
   // Opening it puts the chat beside the stage, same height, and the stage
   // narrows to make room.
-  const thimblePanel = isThimbleOpen && (
+  const thimblePanel = isThimbleOpen && !thimbleTakeover && (
     <div className="thimble-panel" role="dialog" aria-label="Thimble">
       <header className="thimble-popover-header">
         <span className={`thimble-avatar dome-${domeMood}`} />
@@ -1511,8 +1542,35 @@ function App() {
                   </div>
                 )}
 
+                {thimbleTakeover && !meetingOver && (
+                  <div className="thimble-takeover" role="dialog" aria-label="Thimble">
+                    <header className="thimble-takeover-head">
+                      <span className={`thimble-avatar dome-${domeMood}`} />
+                      <div>
+                        <strong>Thimble</strong>
+                        <span>Only you can see this</span>
+                      </div>
+                      <button className="call2-head-btn" aria-label="Back to the call" title="Back to the call" onClick={endTakeover}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                        </svg>
+                      </button>
+                    </header>
+                    <div className="thimble-takeover-chat">{thimbleChat}</div>
+                    <footer className="thimble-takeover-call">
+                      <span className="thimble-takeover-live" aria-live="polite">
+                        {liveCaption && liveCaption.speaker !== 'System'
+                          ? <><strong>{liveCaption.speaker}:</strong> {liveCaption.text}</>
+                          : 'The call carries on in the background.'}
+                      </span>
+                      <button onClick={speakToRoom}>Speak to the room</button>
+                    </footer>
+                  </div>
+                )}
+
                 {/* Thimble floats over the corner and takes no space. */}
-                <div className="call2-thimble">{stageThimble}</div>
+                {!thimbleTakeover && <div className="call2-thimble">{stageThimble}</div>}
               </div>
               {thimblePanel}
             </div>
@@ -1774,7 +1832,8 @@ function App() {
                     )}
                   </div>
 
-                  {lastVerdict && (
+                  {/* The judge's read, for development only. Players never see it. */}
+                  {import.meta.env.DEV && lastVerdict && (
                     <div className="decisions-strip">
                       <div className="decisions-label">Last read</div>
                       <div style={{ fontSize: 12 }}>

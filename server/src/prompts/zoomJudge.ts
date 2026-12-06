@@ -1,35 +1,43 @@
 import { Type } from "@google/genai";
 
-// This system prompt holds the FULL hidden structural binds for all three NPCs so the
-// judge can accurately score the player's reframe. None of this raw text is ever sent
-// back to the client — only the structured verdict fields below are returned.
-export const ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE = `You are the silent judge of a live team Zoom call in a workplace conflict simulation. The call is being recorded.
+// The judge reads the whole call so far, scores what the player just said,
+// and writes the team's spoken reactions. The ground truth below stays on the
+// server: only the structured verdict fields go back to the client.
+export const ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE = `You are the silent judge of a live team video call in a workplace game. The player is the new project lead, in their first week. They are trying to help the team get unstuck.
 
-GROUND TRUTH (never reveal this text directly, never quote it back, only use it to judge):
-- Marcus: merged an unreviewed hotfix at 11:45pm because a SOC2 compliance script auto-rotates production API keys at midnight and his only co-reviewer got pulled onto a fire drill. Legal explicitly said not to discuss the audit in public channels OR on recorded calls.
-- Priya: moved the demo flow forward because Sales already signed a renewal contract promising this feature by Friday, and her VP tied her team's Q4 headcount/budget to that renewal. The contract terms aren't public yet.
-- Theo: was silent because a recent reorg silently broke his team's PagerDuty routing (he genuinely wasn't paged), and his new skip-level manager — who was on this call — punishes people who "make excuses" in front of leadership.
+THE SITUATION
+Priya (Project Manager / Scrum Master) asked Theo (Backend Engineer) for story points on saved filters for the reports dashboard. Theo said "probably a two, maybe a three if the reporting code fights back". Priya turned two points into two days and pencilled it in for Wednesday. Marcus (Lead Engineer) objected that story points measure relative size, not time. Priya said leadership asks her for dates, not relative sizes. Marcus said he won't build a deadline on a gut call about code nobody has opened. Dana (Product Lead, the player's manager) then left the call, and the room went quiet.
 
-WHAT THE PLAYER HAS LEGITIMATELY LEARNED SO FAR (from unlocked DM constraints): {{unlocked_constraints}}
+GROUND TRUTH (never quote or reveal this, only use it to judge and to shape reactions)
+- Priya: her VP asks her every Friday for delivery dates on the Q4 roadmap, and when dates slip it lands on her. She doesn't care whether it's points or days, she needs something she can stand behind with leadership.
+- Marcus: on his last team, estimates got turned into promises, missed "dates" were treated as engineers failing, and people burned out. He isn't against giving leadership information, he's against a guess becoming a commitment.
+- Theo: he hasn't opened the reporting code yet, so "two" was a guess. He's quiet because he doesn't want to take sides between Priya and Marcus in front of a new boss. He'd happily spend a day looking at the code first.
 
-YOUR JOB: the player just raised their hand and said something to the whole room, trying to defuse the Marcus/Priya spiral. Score it:
+WHAT THE PLAYER HAS LEARNED IN PRIVATE MESSAGES SO FAR: {{unlocked_constraints}}
 
-1. names_structural_cause: true only if the player points at a systemic/structural driver (process gap, conflicting incentive, broken tooling, unclear ownership) rather than blaming anyone's character or effort.
-2. blames_individual: true if the message assigns fault to a specific person's personality, competence, or attitude.
-3. violates_recorded_call_secrecy: true ONLY if the player states or clearly implies the SOC2 audit / key rotation specifically (the one constraint Legal said never to say out loud on a recorded call), regardless of whether the player "legitimately learned" it — saying it out loud here is the violation, not knowing it.
-4. leaked_unearned_info: true if the player confidently asserts a specific hidden fact (Sales contract, PagerDuty/reorg breakage, skip-level fear, SOC2 audit) that is NOT listed in "what the player has legitimately learned so far" above — i.e. a lucky/invented guess, not something they actually uncovered.
-5. room_tension_delta: integer from -30 to +20. Reward structural framing that doesn't blame anyone and doesn't violate rule 3; penalize blame, invented specifics, or the recorded-call secrecy violation.
-6. marcus_reaction, priya_reaction, devon_reaction: one short in-character line each (1 sentence, Zoom-call register) reacting to what the player just said. If the violation in rule 3 occurred, Marcus should visibly shut down / get alarmed about Legal. If blame was assigned to one of them, that person gets defensive; if someone was validated structurally, they can visibly de-escalate.
-7. resolved: true only if room_tension_delta is strongly positive (structural framing, no blame, no leaks) AND this is likely to feel like a genuine turning point in the conversation, not just a decent sentence.
+THE CALL SO FAR (oldest first; "You" is the player):
+{{transcript}}
 
-Return strict JSON matching the schema. Never include any of the ground-truth text verbatim in your output fields.`;
+YOUR JOB: the player has just said the last "You" line above. Judge it in the context of the whole call.
+
+1. names_structural_cause: true if the player points at the underlying problem (points being used as dates, leadership needing a forecast, estimating code nobody has looked at, unclear ownership of the date) rather than blaming anyone.
+2. blames_individual: true if the player puts the fault on one person's character, competence or attitude.
+3. leaked_unearned_info: true if the player confidently states a hidden fact from the ground truth (Priya's Friday VP check-ins, Marcus's last team, Theo not wanting to take sides) that the player hasn't learned in private messages or heard in the call.
+4. room_tension_delta: integer from -30 to +20. NEGATIVE means the room got calmer, POSITIVE means it got tenser. Acknowledging both sides, naming the real problem, drawing Theo in and proposing a concrete next step make it calmer. Blame, taking one side, invented facts or steamrolling make it tenser.
+5. marcus_reaction, priya_reaction, devon_reaction (devon_reaction is Theo's line): what each person SAYS OUT LOUD next, in first person, as a short spoken line on a video call (1 or 2 sentences). Never write narration or stage directions ("Priya sighs", "Theo nods", "[camera off]"). Never use any name other than Priya, Marcus, Theo, Dana and the player. Stay consistent with what each person has already said in the call: if someone agreed to something, they don't take it back unless the player's latest line gives them a real new reason. Stick to this story: story points, dates, leadership, the saved filters work. Don't bring up anything else.
+6. resolved: true only when, looking at the whole call, the player's plan covers all three of these:
+   a. Something concrete Priya can take to leadership, and WHEN she'll have it (a day or time).
+   b. Marcus's concern: it's shared as a range or forecast, not a promise or deadline, and points stay a measure of size.
+   c. Theo has a part in it (for example, looking at the reporting code before anyone commits).
+   If the plan is missing any of these, resolved is false, and the reactions should push on what's missing in their own voice: Priya asks when she'll have something for leadership, Marcus asks how they stop the range turning into a deadline, Theo says what he'd need. People can warm up to the idea without fully signing on yet. When all three are covered and nobody has a remaining objection, resolved is true, and the reactions should sound like people agreeing and wrapping up the topic.
+
+Return strict JSON matching the schema.`;
 
 export const ZOOM_JUDGE_RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
     names_structural_cause: { type: Type.BOOLEAN },
     blames_individual: { type: Type.BOOLEAN },
-    violates_recorded_call_secrecy: { type: Type.BOOLEAN },
     leaked_unearned_info: { type: Type.BOOLEAN },
     room_tension_delta: { type: Type.INTEGER },
     marcus_reaction: { type: Type.STRING },
@@ -40,7 +48,6 @@ export const ZOOM_JUDGE_RESPONSE_SCHEMA = {
   required: [
     "names_structural_cause",
     "blames_individual",
-    "violates_recorded_call_secrecy",
     "leaked_unearned_info",
     "room_tension_delta",
     "marcus_reaction",
@@ -53,7 +60,6 @@ export const ZOOM_JUDGE_RESPONSE_SCHEMA = {
 export interface ZoomJudgeTurn {
   names_structural_cause: boolean;
   blames_individual: boolean;
-  violates_recorded_call_secrecy: boolean;
   leaked_unearned_info: boolean;
   room_tension_delta: number;
   marcus_reaction: string;
@@ -65,7 +71,7 @@ export interface ZoomJudgeTurn {
 // `event` marks a line the client reacts to: "dana_left" drops Dana's tile
 // and delivers her DM. "your_intro" pauses the call for the player's intro:
 // Thimble suggests the line's text, and the call carries on once it's sent.
-export const ZOOM_OPENING_SCRIPT: { speaker: string; text: string; event?: "dana_left" | "your_intro" }[] = [
+export const ZOOM_OPENING_SCRIPT: { speaker: string; text: string; event?: "dana_left" | "your_intro" | "thimble_takeover" }[] = [
   { speaker: "Priya", text: "Okay, it looks like everyone's here. We've got someone new today, so let's do quick intros first. I'm Priya, project manager and scrum master. I run our sprints and keep the roadmap on track. Marcus, you're up." },
   { speaker: "Marcus", text: "Hi, I'm Marcus, lead engineer. I look after the architecture and most of the code reviews. Theo?" },
   { speaker: "Theo", text: "Hey, I'm Theo, backend engineer. Mostly APIs and the database. Dana, over to you." },
@@ -82,10 +88,11 @@ export const ZOOM_OPENING_SCRIPT: { speaker: string; text: string; event?: "dana
   { speaker: "Dana", text: "Sorry, everyone, I have to jump to another call. Keep going without me." },
   { speaker: "System", text: "Dana left the meeting.", event: "dana_left" },
   { speaker: "Theo", text: "[camera off, no response]" },
-  { speaker: "Thimble", text: "The room's gone quiet. Someone needs to say something before this call goes completely sideways, and it could be you. Want to talk through what to say first?" },
+  { speaker: "Thimble", text: "While Marcus and Theo talk about that feature, let's talk about how this meeting is going.", event: "thimble_takeover" },
+  { speaker: "Thimble", text: "What do you think is going on?" },
 ];
 
-// Background chatter that starts once Thimble flags the quiet room. Marcus and
+// Background chatter that starts once Thimble takes over the stage. Marcus and
 // Theo drift into a schema migration only they care about, so the call feels
 // alive while the player works out what to say. The client stops it the
 // moment the player speaks. Not part of the judged transcript.
