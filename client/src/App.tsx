@@ -235,6 +235,29 @@ function readingTime(text: string) {
   return Math.min(9000, Math.max(1800, text.length * 55))
 }
 
+// Live caption text that rolls in word by word, the way call captions follow
+// the speaker. Every word is showing by about three quarters of the line's
+// reading time, so the end isn't cut off when the voice finishes early.
+function RollingCaption({ text }: { text: string }) {
+  const words = text.split(/\s+/).filter(Boolean)
+  const [shown, setShown] = useState(1)
+  useEffect(() => {
+    setShown(1)
+    const step = (readingTime(text) * 0.75) / Math.max(1, words.length)
+    const timer = window.setInterval(() => {
+      setShown((n) => {
+        if (n >= words.length) {
+          window.clearInterval(timer)
+          return n
+        }
+        return n + 1
+      })
+    }, step)
+    return () => window.clearInterval(timer)
+  }, [text, words.length])
+  return <>{words.slice(0, shown).join(' ')}</>
+}
+
 async function speakLine(speaker: string, text: string): Promise<void> {
   if (voicesMuted || !isSpoken(speaker, text)) {
     await sleep(readingTime(text))
@@ -1486,7 +1509,7 @@ function App() {
           <div className="call2-body">
             <div className="call2-stage-row">
               {/* Only the person talking is on stage; everyone is in People. */}
-              <div className="call2-stage">
+              <div className={`call2-stage ${thimblePeek && !isThimbleOpen ? 'peek-clear' : ''}`}>
                 {speakingName ? (
                   <div className="call2-speaker">
                     <div className="call2-speaker-av" style={{ background: speakerColor(speakingName) }}>
@@ -1499,8 +1522,13 @@ function App() {
                       roleOf(speakingName) && <div className="call2-speaker-role">{roleOf(speakingName)}</div>
                     )}
                     {liveCaption && (
-                      <div className="call2-caption" aria-live="polite">
-                        {liveCaption.text}
+                      <div className="call2-caption">
+                        {/* Screen readers get the whole line once, not every word. */}
+                        <span className="sr-only" aria-live="polite">{speakingName}: {liveCaption.text}</span>
+                        <p aria-hidden="true">
+                          <span className="call2-caption-speaker">{speakingName}</span>
+                          <span className="call2-caption-text"><RollingCaption text={liveCaption.text} /></span>
+                        </p>
                       </div>
                     )}
                   </div>

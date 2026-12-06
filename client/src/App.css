@@ -2305,12 +2305,50 @@ body {
   color: rgba(246, 241, 231, 0.6);
 }
 
+/* Closed captions, styled the way video calls and players show them: white
+   Roboto on a dark translucent box that hugs each line, pinned to the bottom
+   of the stage. Only the last few lines show, so long lines roll up. */
 .call2-caption {
-  max-width: min(640px, 90%);
-  margin-top: 16px;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.45;
+  position: absolute;
+  left: 104px;
+  right: 104px;
+  bottom: 26px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: calc(3 * 1.6em);
+  overflow: hidden;
+  font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.6;
+  text-align: center;
+  color: #FFFFFF;
+}
+
+.call2-caption p {
+  margin: 0;
+}
+
+.call2-caption-speaker,
+.call2-caption-text {
+  background: rgba(8, 8, 8, 0.78);
+  padding: 3px 10px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.call2-caption-speaker {
+  margin-right: 0.35em;
+  font-weight: 500;
+  color: #E9B949;
+}
+
+/* While Thimble's message peeks out beside its button, lift the caption
+   above it. */
+.call2-stage.peek-clear .call2-caption {
+  bottom: 96px;
 }
 
 .call2-waiting {
@@ -2627,8 +2665,51 @@ body {
     z-index: 20;
   }
 
+  .call2-stage {
+    overflow: hidden;
+  }
+
+  /* Speaker sits in the top part of the stage, captions along the bottom. */
   .call2-speaker {
-    padding: 16px 16px 84px;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 18px 64px 96px;
+  }
+
+  .call2-speaker-av {
+    width: 72px;
+    font-size: 26px;
+    box-shadow: 0 0 0 3px #1E463A, 0 0 0 6px #E9B949;
+    margin: 6px 0 10px;
+  }
+
+  .call2-speaker-name {
+    font-size: 16px;
+  }
+
+  .call2-speaker-role {
+    font-size: 12px;
+  }
+
+  .call2-caption {
+    left: 10px;
+    right: 10px;
+    bottom: 12px;
+    font-size: 15px;
+  }
+
+  .call2-stage.peek-clear .call2-caption {
+    bottom: 12px;
+  }
+
+  .call2-caption-speaker,
+  .call2-caption-text {
+    padding: 2px 8px;
+  }
+
+  .call2-end-card {
+    margin-top: auto;
+    margin-bottom: auto;
   }
 
   .call2-panel {
@@ -2636,13 +2717,22 @@ body {
     border-top: 1px solid rgba(246, 241, 231, 0.1);
   }
 
+  /* Thimble moves to the top-right corner so it never covers captions. */
   .call2-thimble {
-    right: 12px;
-    bottom: 12px;
+    right: 10px;
+    top: 10px;
+    bottom: auto;
+  }
+
+  .call2-thimble .stage-thimble-btn {
+    width: 46px;
+    height: 46px;
   }
 
   .call2-thimble .thimble-peek {
-    width: min(300px, calc(100vw - 120px));
+    height: auto;
+    min-height: 46px;
+    width: min(260px, calc(100vw - 110px));
   }
 }
 
@@ -3405,4 +3495,17 @@ body {
   color: #17372E;
   font: 800 13px 'Manrope', sans-serif;
   cursor: pointer;
+}
+
+/* Read by screen readers, hidden on screen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

@@ -130,6 +130,13 @@ shows as a caption with the speaker on stage (spoken aloud if voices are on).
 
 ![Priya speaking during intros](docs/screens/05-call-intros-speaker.jpg)
 
+Captions look like a video call's: white Roboto on a dark box that hugs each
+line, along the bottom of the stage. Words roll in as the line is said, and
+only the last three lines show. On mobile the speaker shrinks to the top of
+the stage and Thimble's button moves to the top-right corner:
+
+![The call on mobile with rolling captions](docs/screens/m04-call-mobile.jpg)
+
 **Your turn.** The call pauses. The stage reads "Everyone is waiting for your
 intro." Thimble's chat opens:
 
@@ -414,11 +421,6 @@ stage shows a **Game complete** badge with **Play again** (reloads the game):
   recording and the Who's who page still tell the older hotfix story.
 - If you leave before Dana does, her message still starts "sorry to drop off".
 - The mission checklist doesn't tick off during play.
-- The call on mobile is broken: the speaker's avatar overlaps the tabs, the
-  caption spills out of the stage, and Thimble's button covers the text.
-
-![The call on mobile, showing the layout bug](docs/screens/m04-call-mobile.jpg)
-
 - The takeover says Marcus and Theo are talking about "that feature", but
   their side chat is a database migration.
 - Theo is "[camera off, no response]", then chats in the side chat.
