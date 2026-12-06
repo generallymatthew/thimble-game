@@ -285,9 +285,10 @@ function App() {
   const [isThimbleOpen, setIsThimbleOpen] = useState(true)
   const [domeMood, setDomeMood] = useState<'calm' | 'attentive' | 'alert_tension'>('calm')
   const [hasUnread, setHasUnread] = useState(false)
-  const [thimbleMessages, setThimbleMessages] = useState<ThimbleMessage[]>(THIMBLE_INTRO.map((text) => ({ role: 'thimble', text })))
+  const [thimbleMessages, setThimbleMessages] = useState<ThimbleMessage[]>([])
   const [thimbleDraft, setThimbleDraft] = useState('')
-  const [thimbleTyping, setThimbleTyping] = useState(false)
+  // Starts true: Thimble "types" its welcome in, one message at a time.
+  const [thimbleTyping, setThimbleTyping] = useState(true)
   // Thimble's latest unread message, shown as a bubble peeking out of its button.
   const [thimblePeek, setThimblePeek] = useState<string | null>(null)
   // The intro Thimble suggests when it's your turn in the call's round of
@@ -338,6 +339,8 @@ function App() {
   const [unlockedNpcs, setUnlockedNpcs] = useState<Set<NpcId>>(new Set())
   // Team Sync opens on a waiting room; the call starts only once you join.
   const [hasJoinedZoom, setHasJoinedZoom] = useState(false)
+  // The home screen explains the game; Start game goes to the waiting room.
+  const [hasStarted, setHasStarted] = useState(false)
   const hasJoinedZoomRef = useRef(false)
   const [danaInCall, setDanaInCall] = useState(true)
   const [danaDmArrived, setDanaDmArrived] = useState(false)
@@ -402,6 +405,23 @@ function App() {
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [threads, activeNpc, isTyping])
+
+  // Play Thimble's welcome in one message after another, with a typing
+  // indicator before each, so it reads like Thimble is talking to you.
+  useEffect(() => {
+    if (!hasStarted) return
+    const timers: number[] = []
+    let at = 400
+    THIMBLE_INTRO.forEach((text, i) => {
+      at += Math.min(1600, Math.max(700, 400 + text.length * 10))
+      timers.push(window.setTimeout(() => {
+        setThimbleMessages((m) => [...m, { role: 'thimble', text }])
+        setThimbleTyping(i < THIMBLE_INTRO.length - 1)
+      }, at))
+      at += 350
+    })
+    return () => timers.forEach(clearTimeout)
+  }, [hasStarted])
 
   useEffect(() => {
     thimbleScrollRef.current?.scrollTo({ top: thimbleScrollRef.current.scrollHeight, behavior: 'smooth' })
@@ -850,7 +870,7 @@ function App() {
   const thimbleChat = (
     <>
     <div className="thimble-messages" ref={thimbleScrollRef}>
-      {thimbleMessages.length === 0 && (
+      {thimbleMessages.length === 0 && !thimbleTyping && (
         <div className="thimble-empty">
           Private sounding board — nobody in the workspace can see this. Ask if you're stuck.
         </div>
@@ -860,7 +880,11 @@ function App() {
           {m.text}
         </div>
       ))}
-      {thimbleTyping && <div className="thimble-message thimble">...</div>}
+      {thimbleTyping && (
+        <div className="thimble-message thimble thimble-typing" aria-label="Thimble is typing">
+          <span /><span /><span />
+        </div>
+      )}
       {introSuggestion && (
         <div className="thimble-suggestion">
           <div className="thimble-suggestion-label">Suggested intro</div>
@@ -1099,6 +1123,62 @@ function App() {
                 </div>
               </div>
             ))}
+          </div>
+        </main>
+      ) : view === 'zoom' && !hasStarted ? (
+        <main className="home">
+          <div className="home-glow" aria-hidden="true" />
+          <div className="home-card">
+            <div className="home-brand">
+              <img src="/thimble-wordmark-white.svg" alt="Thimble" className="home-wordmark" />
+              <span className="home-badge">Game</span>
+            </div>
+
+            <div className="home-hero">
+              <span className="thimble-avatar dome-calm home-mascot" aria-hidden="true" />
+              <div>
+                <div className="home-level">Level 1 · Your first meeting</div>
+                <h1 className="home-title">Get your new team through a tense meeting</h1>
+              </div>
+            </div>
+
+            <p className="home-lede">
+              You're the new project lead. The team can't agree on whether story points mean days, your
+              manager drops off the call, and the room goes quiet. It's up to you to step in.
+            </p>
+
+            <section className="home-panel">
+              <div className="home-label">Your mission</div>
+              <ul className="home-objectives">
+                <li>Introduce yourself to the team</li>
+                <li>Step in when the room goes quiet</li>
+                <li>Help the team agree on a way forward</li>
+                <li>Tell Dana how it went</li>
+              </ul>
+            </section>
+
+            <section className="home-panel">
+              <div className="home-label">The team</div>
+              <div className="home-cast">
+                {['Priya', 'Marcus', 'Theo', 'Dana'].map((name) => (
+                  <div key={name} className="home-cast-card">
+                    <span className="home-cast-av" style={{ background: speakerColor(name) }}>{name[0]}</span>
+                    <strong>{name}</strong>
+                    <span>{roleOf(name)}</span>
+                  </div>
+                ))}
+                <div className="home-cast-card ally">
+                  <span className="home-cast-av thimble"><span className="thimble-avatar dome-calm" /></span>
+                  <strong>Thimble</strong>
+                  <span>Your AI sidekick. Only you can see it.</span>
+                </div>
+              </div>
+            </section>
+
+            <button className="home-start-btn" onClick={() => setHasStarted(true)}>
+              Start game
+            </button>
+            <p className="home-note">A hands-on demo of Thimble, the AI meeting assistant. No sign-up needed.</p>
           </div>
         </main>
       ) : view === 'zoom' && !hasJoinedZoom ? (

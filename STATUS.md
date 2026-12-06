@@ -1,6 +1,6 @@
 # Thimble game: status
 
-Last updated: 4 December 2026
+Last updated: 5 December 2026
 
 ## What the game is
 
@@ -91,21 +91,22 @@ Deploy setup, following the Mend project's pattern (Render, DNS at Porkbun):
 - Per-visitor rate limits on the API (`server/src/rateLimit.ts`), a cap of
   2,000 sessions in memory, and a "Too many visits" message on the Join
   button when the limit is hit.
-- Tested the production build locally (pages, deep links, API, rate limit).
-  Not yet built as a Docker image, because Docker wasn't running.
+- Live at https://game.withthimble.com (Render service `thimble-game`, also
+  at `thimble-game.onrender.com`). Checked on 5 December 2026: pages, a new
+  session, a Thimble reply from Vertex AI and a TTS voice all work.
 
-**Still to do (in your accounts)**
+**How it's set up (in your accounts)**
 
-1. **Google key.** In Google Cloud Console, go to IAM, then Service
-   accounts. Create one with the Vertex AI User role and download a JSON key.
-   Never commit it (`*gcp-key*.json` is in `.gitignore`).
-2. **Render.** Push to GitHub. In Render, choose New, then Blueprint, and
-   pick `generallymatthew/thimble-game`. In the service's settings, add the
-   key as a Secret File named `gcp-key.json`, and set `GCP_PROJECT_ID`.
-   Check it works at `thimble-game.onrender.com`.
-3. **Subdomain.** In Render, open Settings, then Custom Domains, and add
-   `game.withthimble.com`. At Porkbun, add a CNAME record: host `game`,
-   answer `thimble-game.onrender.com`. Render issues the HTTPS certificate.
+- **Google key.** A service account with the Vertex AI User role. Its JSON
+  key is uploaded to Render as the Secret File `gcp-key.json`; a local copy
+  is at `~/.secrets/thimble-game-render.json`. Never commit it
+  (`*gcp-key*.json` is in `.gitignore`).
+- **Render.** Created from the Blueprint (`render.yaml`), with
+  `GCP_PROJECT_ID` set in the service's Environment. Pushing to `main`
+  redeploys.
+- **Subdomain.** `game.withthimble.com` is a Render custom domain, with a
+  Porkbun CNAME (`game` to `thimble-game.onrender.com`). Render handles the
+  HTTPS certificate.
 
 Game sessions live in memory, so the service must stay one instance, and a
 redeploy ends any game in progress.

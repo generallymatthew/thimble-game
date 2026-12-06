@@ -464,6 +464,48 @@ body {
   padding: 9px 13px;
   border-radius: 14px;
   max-width: 85%;
+  animation: thimble-message-in 260ms ease-out both;
+}
+
+@keyframes thimble-message-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Three dots that bounce in turn while Thimble is "typing". */
+.thimble-message.thimble-typing {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px;
+}
+
+.thimble-typing span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(23, 55, 46, 0.55);
+  animation: thimble-dot 1s ease-in-out infinite;
+}
+
+.thimble-typing span:nth-child(2) { animation-delay: 0.15s; }
+.thimble-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes thimble-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* The suggested intro lands just after Thimble's message about it. */
+.thimble-suggestion {
+  animation: thimble-message-in 260ms ease-out 500ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thimble-message,
+  .thimble-suggestion,
+  .thimble-typing span {
+    animation: none;
+  }
 }
 
 .thimble-message.thimble {
@@ -2899,4 +2941,298 @@ body {
 .call2-dm-dock svg {
   flex: none;
   color: rgba(246, 241, 231, 0.7);
+}
+/* Home screen: a game title screen explaining the goal, before the waiting room. */
+.home {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #17372E;
+  color: #F6F1E7;
+  font-family: 'Manrope', -apple-system, sans-serif;
+  display: flex;
+  padding: 40px 24px;
+}
+
+/* Soft brand-coloured light behind the card. */
+.home-glow {
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 80%;
+  background:
+    radial-gradient(40% 50% at 25% 30%, rgba(163, 207, 224, 0.18), transparent 70%),
+    radial-gradient(35% 45% at 75% 25%, rgba(243, 130, 154, 0.16), transparent 70%),
+    radial-gradient(30% 40% at 55% 60%, rgba(233, 185, 73, 0.12), transparent 70%);
+  pointer-events: none;
+  animation: home-drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes home-drift {
+  from { transform: translate3d(-2%, 0, 0); }
+  to { transform: translate3d(2%, 3%, 0); }
+}
+
+.home-card {
+  position: relative;
+  width: 100%;
+  max-width: 620px;
+  margin: auto;
+}
+
+.home-card > * {
+  animation: thimble-message-in 420ms ease-out both;
+}
+.home-card > :nth-child(2) { animation-delay: 80ms; }
+.home-card > :nth-child(3) { animation-delay: 160ms; }
+.home-card > :nth-child(4) { animation-delay: 240ms; }
+.home-card > :nth-child(5) { animation-delay: 320ms; }
+.home-card > :nth-child(6) { animation-delay: 400ms; }
+.home-card > :nth-child(7) { animation-delay: 480ms; }
+
+.home-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.home-wordmark {
+  height: 34px;
+  width: auto;
+  display: block;
+}
+
+.home-badge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #17372E;
+  background: #E9B949;
+  padding: 4px 9px;
+  border-radius: 6px;
+  transform: rotate(-4deg);
+  box-shadow: 0 3px 0 #B8902F;
+}
+
+.home-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+.home-mascot.thimble-avatar {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  animation: home-bob 2.4s ease-in-out infinite;
+}
+
+@keyframes home-bob {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-6px) rotate(3deg); }
+}
+
+.home-level {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #A3CFE0;
+  margin-bottom: 6px;
+}
+
+.home-title {
+  font-size: clamp(26px, 4.6vw, 38px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: #F6F1E7;
+}
+
+.home-lede {
+  font-size: 16px;
+  line-height: 1.6;
+  color: rgba(246, 241, 231, 0.8);
+  margin: 0 0 20px;
+}
+
+.home-panel {
+  background: rgba(246, 241, 231, 0.05);
+  border: 2px solid rgba(246, 241, 231, 0.12);
+  border-radius: 16px;
+  padding: 14px 16px 16px;
+  margin-bottom: 14px;
+}
+
+.home-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #E9B949;
+  margin-bottom: 10px;
+}
+
+.home-objectives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home-objectives li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* An empty checkbox: these get ticked off as you play. */
+.home-objectives li::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid rgba(246, 241, 231, 0.45);
+  border-radius: 5px;
+}
+
+.home-cast {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.home-cast-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: rgba(23, 55, 46, 0.6);
+  transition: transform 160ms ease;
+}
+
+.home-cast-card:hover {
+  transform: translateY(-3px);
+}
+
+.home-cast-card strong {
+  font-size: 13px;
+}
+
+.home-cast-card span:last-child {
+  font-size: 11px;
+  line-height: 1.3;
+  color: rgba(246, 241, 231, 0.6);
+}
+
+.home-cast-card.ally {
+  background: rgba(163, 207, 224, 0.12);
+  outline: 2px dashed rgba(163, 207, 224, 0.45);
+  outline-offset: -2px;
+}
+
+.home-cast-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #17372E;
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.home-cast-av.thimble {
+  background: #F6F1E7;
+}
+
+.home-start-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 16px 18px;
+  border: none;
+  border-radius: 999px;
+  background: #F3829A;
+  color: #17372E;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #C25E74;
+  transition: transform 100ms ease, box-shadow 100ms ease;
+  animation-name: thimble-message-in, home-pulse;
+  animation-duration: 420ms, 2.2s;
+  animation-delay: 400ms, 1.4s;
+  animation-iteration-count: 1, infinite;
+  animation-fill-mode: both, none;
+}
+
+.home-start-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 #C25E74;
+}
+
+.home-start-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #C25E74;
+}
+
+.home-start-btn:focus-visible {
+  outline: 3px solid #E9B949;
+  outline-offset: 4px;
+}
+
+@keyframes home-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.08); }
+}
+
+.home-note {
+  text-align: center;
+  font-size: 12px;
+  color: rgba(246, 241, 231, 0.55);
+  margin: 14px 0 0;
+}
+
+@media (max-width: 768px) {
+  .home {
+    padding: 24px 16px;
+  }
+
+  .home-objectives {
+    grid-template-columns: 1fr;
+  }
+
+  .home-cast {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-mascot.thimble-avatar {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-glow,
+  .home-card > *,
+  .home-mascot.thimble-avatar,
+  .home-start-btn {
+    animation: none;
+  }
 }
