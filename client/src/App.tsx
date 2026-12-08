@@ -10,6 +10,9 @@ const API_BASE: string = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ?
 // The right-hand Thimble column is switched off for now; Thimble is reached
 // from the button in the call stage instead.
 const SHOW_THIMBLE_COLUMN = false
+// The judge's raw read (tension numbers and flags) only shows with ?debug in
+// the address, so playtesters never see it.
+const SHOW_DEBUG = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug')
 
 type NpcId = 'marcus' | 'priya' | 'devon' | 'dev_manager' | 'dev_lead' | 'ux_designer' | 'copywriter'
 
@@ -55,11 +58,14 @@ interface ZoomLine {
   event?: string
 }
 
+type Stance = 'resistant' | 'warming' | 'on_board'
+
 interface ZoomState {
   started: boolean
   tension: number
   resolved: boolean
   transcript: ZoomLine[]
+  room?: { stance: { priya: Stance; marcus: Stance; theo: Stance } }
 }
 
 // The start response also carries the background chatter that plays while
@@ -133,7 +139,7 @@ type View = 'dm' | 'dana' | 'zoom' | 'retro' | 'ticket' | 'recording' | 'people'
 // you are, and what this first meeting is for.
 const THIMBLE_INTRO = [
   "Hi, I'm Thimble. Welcome to the team! I'm here to help you navigate meetings while you get up to speed.",
-  "This is your first meeting with your new team. You're the new project lead, but today you're not here to steer the sprint. The goal of this meeting is to listen while Priya, Marcus and Theo walk through what the Q4 roadmap looks like right now.",
+  "This is your first meeting with your new team. You're the new project lead, joining as a peer while Priya, Marcus and Theo review the Q4 roadmap. Get to know them, and if the discussion stalls, step in and help them get unstuck.",
   "Your manager, Dana, will be in the meeting too, but only as an observer. Be ready to update her afterwards with your thoughts on how it went.",
   "If anything comes up that you want to think through, just ask me. Only you can see what we say here.",
 ]
@@ -235,6 +241,24 @@ function readingTime(text: string) {
   return Math.min(9000, Math.max(1800, text.length * 55))
 }
 
+// Captions are speech. Anything in [brackets] or *asterisks* is an action,
+// not words, so it renders as a quiet italic cue instead of dialogue. An
+// unclosed cue (mid-roll) is italic up to the end.
+function renderSpeech(text: string) {
+  const parts: React.ReactNode[] = []
+  const re = /\[([^\]]*)\]?|\*([^*]*)\*?/g
+  let last = 0
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text))) {
+    if (m.index > last) parts.push(text.slice(last, m.index))
+    const cue = (m[1] ?? m[2] ?? '').trim()
+    if (cue) parts.push(<em key={m.index} className="speech-action">{cue}</em>)
+    last = re.lastIndex
+  }
+  if (last < text.length) parts.push(text.slice(last))
+  return parts
+}
+
 // Live caption text that rolls in word by word, the way call captions follow
 // the speaker. Every word is showing by about three quarters of the line's
 // reading time, so the end isn't cut off when the voice finishes early.
@@ -255,7 +279,7 @@ function RollingCaption({ text }: { text: string }) {
     }, step)
     return () => window.clearInterval(timer)
   }, [text, words.length])
-  return <>{words.slice(0, shown).join(' ')}</>
+  return <>{renderSpeech(words.slice(0, shown).join(' '))}</>
 }
 
 async function speakLine(speaker: string, text: string): Promise<void> {
@@ -348,6 +372,12 @@ function App() {
   const sideChatStopRef = useRef(false)
   const retroStartedRef = useRef(false)
   const [isMicOpen, setIsMicOpen] = useState(false)
+  // The scripted opening (intros and the argument) has finished, so the
+  // player can speak to the room.
+  const [openingDone, setOpeningDone] = useState(false)
+  // Where each person stood after the last turn, for Thimble's quiet nudges.
+  const stanceRef = useRef<Record<string, Stance>>({ priya: 'resistant', marcus: 'resistant', theo: 'resistant' })
+  const heatNudgedRef = useRef(false)
   const [handRaised, setHandRaised] = useState(false)
   // The call's right-hand panel: one view at a time. 'dm' shows panelDm.
   const [panelTab, setPanelTab] = useState<'people' | 'chat' | 'transcript' | 'dm'>('people')
@@ -496,11 +526,12 @@ function App() {
   }, [retro.transcript, retroThimbleFired])
 
   // The call keeps running (and its clock ticking) while you're in DMs.
+  // It stops the moment you leave.
   useEffect(() => {
-    if (!zoom.started || zoom.resolved) return
+    if (!zoom.started || meetingOver) return
     const t = setInterval(() => setCallSeconds((s) => s + 1), 1000)
     return () => clearInterval(t)
-  }, [zoom.started, zoom.resolved])
+  }, [zoom.started, meetingOver])
 
   useEffect(() => {
     setSpeakingName(liveCaption && liveCaption.speaker !== 'System' ? liveCaption.speaker : null)
@@ -545,7 +576,7 @@ function App() {
           await new Promise<void>((resolve) => {
             introResolveRef.current = resolve
             setIntroSuggestion(line.text)
-            thimbleSays("It's your turn to introduce yourself. Here's an intro you could use. Hit Send and it goes straight to the call.")
+            thimbleSays("It's your turn to introduce yourself. Here's an intro you could use. Hit Send to the call and the team hears it.")
             openThimble()
           })
           setLiveCaption(line)
@@ -647,10 +678,11 @@ function App() {
     }
   }
 
+  // Thimble's chat stays as it was when you join, so a welcome you're still
+  // reading isn't snatched away. Close it whenever you like.
   function joinZoom() {
     hasJoinedZoomRef.current = true
     setHasJoinedZoom(true)
-    setIsThimbleOpen(false)
   }
 
   function toggleVoices() {
@@ -675,6 +707,7 @@ function App() {
       await sleep(JOIN_SETTLE_MS)
       await playCallLines(fullTranscript, appendZoomLine)
       setSpeakingName(null)
+      setOpeningDone(true)
       await playSideChat(sideChat)
     } catch {
       zoomStartedRef.current = false
@@ -730,6 +763,7 @@ function App() {
 
     stopSideChat()
     endTakeover()
+    setIsMicOpen(true)
     setZoomDraft('')
     setZoomSending(true)
     setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'You', text }] }))
@@ -751,12 +785,33 @@ function App() {
       preloadLines(newLines)
       await playCallLines(newLines, appendZoomLine)
       setSpeakingName(null)
-      setZoom((z) => ({ ...z, tension: data.zoom.tension, resolved: data.zoom.resolved }))
+      setZoom((z) => ({ ...z, tension: data.zoom.tension, resolved: data.zoom.resolved, room: data.zoom.room }))
       setLastVerdict(data.verdict)
+      if (!data.zoom.resolved) nudgeOnRoomShift(data)
     } catch (err) {
       setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'System', text: `[error: ${String(err)}]` }] }))
     } finally {
       setZoomSending(false)
+    }
+  }
+
+  // Quiet, in-world feedback when a line lands (or doesn't): Thimble notices
+  // who has come round, or that the temperature went up. No numbers.
+  function nudgeOnRoomShift(data: ZoomInterveneResult) {
+    const stance = data.zoom.room?.stance
+    if (stance) {
+      const names: Record<string, string> = { priya: 'Priya', marcus: 'Marcus', theo: 'Theo' }
+      const cameRound = Object.keys(names).filter((k) => stance[k as keyof typeof stance] === 'on_board' && stanceRef.current[k] !== 'on_board')
+      stanceRef.current = { ...stance }
+      if (cameRound.length) {
+        const who = cameRound.map((k) => names[k]).join(' and ')
+        thimbleSays(`${who} ${cameRound.length > 1 ? 'sound' : 'sounds'} on board now.`)
+        return
+      }
+    }
+    if (data.verdict.room_tension_delta >= 10 && !heatNudgedRef.current) {
+      heatNudgedRef.current = true
+      thimbleSays('That raised the temperature a little. How might it have sounded to each of them?')
     }
   }
 
@@ -1009,7 +1064,7 @@ function App() {
       )}
       {introSuggestion && (
         <div className="thimble-suggestion">
-          <div className="thimble-suggestion-label">Suggested intro</div>
+          <div className="thimble-suggestion-label">Suggested intro · the whole team will hear this</div>
           <p>{introSuggestion}</p>
           <button onClick={sendIntro}>Send to the call</button>
         </div>
@@ -1021,11 +1076,12 @@ function App() {
         value={thimbleDraft}
         onChange={(e) => setThimbleDraft(e.target.value)}
         onKeyDown={handleThimbleKeyDown}
-        placeholder="Ask Thimble..."
+        placeholder="Ask privately…"
+        aria-label="Private message to Thimble"
         disabled={thimbleTyping}
       />
-      <button onClick={sendThimbleMessage} disabled={thimbleTyping || !thimbleDraft.trim()}>
-        Send
+      <button className="thimble-ask-btn" onClick={sendThimbleMessage} disabled={thimbleTyping || !thimbleDraft.trim()}>
+        Ask Thimble
       </button>
     </div>
     </>
@@ -1120,6 +1176,36 @@ function App() {
       {hasUnread && !isThimbleOpen && <span className="dome-badge" />}
     </button>
     </>
+  )
+
+  const canSpeak = openingDone && !!sessionId && !zoom.resolved && !meetingOver
+  // Speaking to the room is always on screen in the call's side panel, so a
+  // first-time player never has to find it. Typing unmutes you.
+  const roomComposer = (
+    <div className="team-composer room-composer">
+      <input
+        value={zoomDraft}
+        onChange={(e) => setZoomDraft(e.target.value)}
+        onKeyDown={handleZoomKeyDown}
+        onFocus={() => canSpeak && setIsMicOpen(true)}
+        aria-label="Speak to the room"
+        placeholder={
+          meetingOver
+            ? 'You left the call.'
+            : zoom.resolved
+              ? 'Call resolved.'
+              : !openingDone
+                ? 'Listen in for now. You can speak once the discussion opens up.'
+                : isMicOpen
+                  ? 'Say something to the room…'
+                  : 'Unmute to speak, or just type here…'
+        }
+        disabled={!canSpeak || zoomSending}
+      />
+      <button onClick={sendZoomIntervene} disabled={!canSpeak || zoomSending || !zoomDraft.trim()}>
+        Send to the call
+      </button>
+    </div>
   )
 
   const selfTile = (
@@ -1268,8 +1354,9 @@ function App() {
             </div>
 
             <p className="home-lede">
-              You're the new project lead. The team can't agree on whether story points mean days, your
-              manager drops off the call, and the room goes quiet. It's up to you to step in.
+              You're the new project lead, sitting in on the team's Q4 roadmap review to get to know them. The
+              team can't agree on whether story points mean days, your manager drops off the call, and the
+              room goes quiet. When it stalls, it's up to you to help them get unstuck.
             </p>
 
             <section className="home-panel">
@@ -1340,7 +1427,7 @@ function App() {
             <div className="waiting-info">
               <div className="waiting-eyebrow">Ready to join?</div>
               <h1 className="waiting-title">Team Sync: Q4 Roadmap Review</h1>
-              <div className="waiting-agenda">Agenda: get the roadmap sprint back on track</div>
+              <div className="waiting-agenda">Agenda: review the Q4 roadmap</div>
 
               <div className="waiting-attendees">
                 <div className="waiting-avatars">
@@ -1406,7 +1493,7 @@ function App() {
                   <span className="rec-dot" />
                   Team Sync: Q4 Roadmap Review
                 </strong>
-                <span>Agenda: get the roadmap sprint back on track</span>
+                <span>Agenda: review the Q4 roadmap</span>
               </div>
               <span className="call-timer">{zoom.started ? formatCallTime(callSeconds) : '0:00'}</span>
               <div className="call2-ctl">
@@ -1509,7 +1596,11 @@ function App() {
           <div className="call2-body">
             <div className="call2-stage-row">
               {/* Only the person talking is on stage; everyone is in People. */}
-              <div className={`call2-stage ${thimblePeek && !isThimbleOpen ? 'peek-clear' : ''}`}>
+              <div
+                className={`call2-stage ${thimblePeek && !isThimbleOpen ? 'peek-clear' : ''} ${
+                  !lastVerdict ? '' : zoom.resolved || zoom.tension <= 35 ? 'room-calm' : zoom.tension >= 75 ? 'room-tense' : ''
+                }`}
+              >
                 {speakingName ? (
                   <div className="call2-speaker">
                     <div className="call2-speaker-av" style={{ background: speakerColor(speakingName) }}>
@@ -1589,7 +1680,7 @@ function App() {
                     <footer className="thimble-takeover-call">
                       <span className="thimble-takeover-live" aria-live="polite">
                         {liveCaption && liveCaption.speaker !== 'System'
-                          ? <><strong>{liveCaption.speaker}:</strong> {liveCaption.text}</>
+                          ? <><strong>{liveCaption.speaker}:</strong> {renderSpeech(liveCaption.text)}</>
                           : 'The call carries on in the background.'}
                       </span>
                       <button onClick={speakToRoom}>Speak to the room</button>
@@ -1711,6 +1802,7 @@ function App() {
                       </svg>
                     </button>
                   )}
+                  {!meetingOver && roomComposer}
                 </>
               ) : panelTab === 'chat' ? (
                 <>
@@ -1743,6 +1835,7 @@ function App() {
                       )
                     })}
                   </div>
+                  {!meetingOver && roomComposer}
                 </>
               ) : panelTab === 'dm' && panelDm ? (
                 <>
@@ -1842,7 +1935,7 @@ function App() {
                           </div>
                           <div className="caption-bubble">
                             <span className="caption-speaker">{line.speaker}</span>
-                            <span className="caption-text">{line.text}</span>
+                            <span className="caption-text">{renderSpeech(line.text)}</span>
                           </div>
                         </div>
                       )
@@ -1861,7 +1954,7 @@ function App() {
                   </div>
 
                   {/* The judge's read, for development only. Players never see it. */}
-                  {import.meta.env.DEV && lastVerdict && (
+                  {SHOW_DEBUG && lastVerdict && (
                     <div className="decisions-strip">
                       <div className="decisions-label">Last read</div>
                       <div style={{ fontSize: 12 }}>
@@ -1871,20 +1964,7 @@ function App() {
                     </div>
                   )}
 
-                  <div className="team-composer">
-                    <input
-                      value={zoomDraft}
-                      onChange={(e) => setZoomDraft(e.target.value)}
-                      onKeyDown={handleZoomKeyDown}
-                      placeholder={
-                        zoom.resolved ? 'Call resolved.' : isMicOpen ? 'Say something to the room…' : 'Unmute to speak…'
-                      }
-                      disabled={!sessionId || zoomSending || zoom.resolved || meetingOver || !isMicOpen}
-                    />
-                    <button onClick={sendZoomIntervene} disabled={!sessionId || zoomSending || zoom.resolved || meetingOver || !isMicOpen || !zoomDraft.trim()}>
-                      Send
-                    </button>
-                  </div>
+                  {roomComposer}
                 </>
               )}
             </aside>
@@ -2109,7 +2189,7 @@ function App() {
                 )}
               </div>
 
-              {lastRetroVerdict && (
+              {SHOW_DEBUG && lastRetroVerdict && (
                 <div className="decisions-strip">
                   <div className="decisions-label">Last read</div>
                   <div style={{ fontSize: 12 }}>
@@ -2340,7 +2420,7 @@ function App() {
             </button>
           </div>
 
-          {thread.lastMove && (
+          {SHOW_DEBUG && thread.lastMove && (
             <div className="debug-readout">
               last move detected: <strong>{thread.lastMove}</strong>
             </div>

@@ -7,8 +7,9 @@ Lines written by the AI at play time are described by the rules they follow,
 not quoted, since they change every game.
 
 Screenshots of every screen are in `docs/screens/` and shown in each step
-below. They were taken on the local build at 1280×800 (mobile at 375×812), so
-the "Last read" box under the transcript is visible; players never see it.
+below. They were taken on the local build at 1280×800 (mobile at 375×812).
+The judge's "Last read" box under the transcript only shows with `?debug` in
+the address; players never see it.
 
 Where the script lives in the code:
 
@@ -37,9 +38,10 @@ Where the script lives in the code:
 - Logo: Thimble wordmark, with a "Game" badge
 - Level label: Level 1 · Your first meeting
 - Headline: **Get your new team through a tense meeting**
-- Intro: You're the new project lead. The team can't agree on whether story
-  points mean days, your manager drops off the call, and the room goes quiet.
-  It's up to you to step in.
+- Intro: You're the new project lead, sitting in on the team's Q4 roadmap
+  review to get to know them. The team can't agree on whether story points
+  mean days, your manager drops off the call, and the room goes quiet. When it
+  stalls, it's up to you to help them get unstuck.
 
 **Your mission** (checkboxes, not yet ticked off during play)
 
@@ -73,7 +75,7 @@ Left column: your camera preview (mic and voices toggles), then:
 
 - Ready to join?
 - **Team Sync: Q4 Roadmap Review**
-- Agenda: get the roadmap sprint back on track
+- Agenda: review the Q4 roadmap
 - Dana, Priya, Marcus and Theo are in the call, with Thimble, your AI meeting
   assistant
 - Mic off · Voices off, captions always on
@@ -87,9 +89,8 @@ with typing dots before each:
 > while you get up to speed.
 
 > **Thimble:** This is your first meeting with your new team. You're the new project lead,
-> but today you're not here to steer the sprint. The goal of this meeting is to
-> listen while Priya, Marcus and Theo walk through what the Q4 roadmap looks
-> like right now.
+> joining as a peer while Priya, Marcus and Theo review the Q4 roadmap. Get to
+> know them, and if the discussion stalls, step in and help them get unstuck.
 
 > **Thimble:** Your manager, Dana, will be in the meeting too, but only as an observer. Be
 > ready to update her afterwards with your thoughts on how it went.
@@ -141,14 +142,16 @@ the stage and Thimble's button moves to the top-right corner:
 intro." Thimble's chat opens:
 
 > **Thimble (private):** It's your turn to introduce yourself. Here's an
-> intro you could use. Hit Send and it goes straight to the call.
+> intro you could use. Hit Send to the call and the team hears it.
 
-Below it, a "Suggested intro" card with a **Send to the call** button. When
+Below it, a "Suggested intro · the whole team will hear this" card with a
+**Send to the call** button. Thimble's own reply box is separate: "Ask
+privately…" with an **Ask Thimble** button. When
 you send it, it plays as your caption:
 
 > **You:** Hi everyone, I'm the new project lead. It's my first week, so today
-> I'm mostly here to listen and get a feel for the roadmap. Looking forward to
-> working with you all.
+> I'm mostly here to get to know you all and the Q4 roadmap, and help out where
+> I can.
 
 ![Thimble suggests your intro](docs/screens/06-your-intro-suggestion.jpg)
 
@@ -258,14 +261,28 @@ sees it.
 
 ## 6 and 7. Stepping in (AI)
 
-To speak, press **Speak to the room** in the takeover, or unmute (Mic). Both
-open the Transcript tab with a "Say something to the room…" box.
+A "Speak to the room" box with a **Send to the call** button sits at the foot
+of the call panel (People, Chat and Transcript tabs) from the moment you join.
+During the scripted opening it reads "Listen in for now. You can speak once
+the discussion opens up." Once Thimble takes over it opens up: typing in it
+unmutes you. **Speak to the room** in the takeover, or Mic, also unmute you
+and open the Transcript tab.
 
 ![Unmuted, with the Transcript tab open](docs/screens/13-speak-to-the-room.jpg) You can also ask Thimble privately at any time
 (its replies come from the AI).
 
-Each time you speak, the judge reads the whole call so far and writes one
-spoken line each for Marcus, Priya and Theo.
+Each time you speak, the judge reads the whole call so far, plus its own notes
+from earlier turns (which parts of the plan are covered, and whether each
+person is resistant, warming or on board), and writes one spoken line each for
+Marcus, Priya and Theo. The server keeps those notes and only lets them move
+forward, so nobody denies something they already agreed to. Any stage
+directions the model slips in (brackets, asterisks, "Priya sighs…") are
+stripped before the line is shown.
+
+The room's mood shows on the stage: a soft cool glow as the team relaxes, a
+faint red edge if it gets tense. Thimble quietly notes when someone comes on
+board ("Marcus sounds on board now."), or once, if a line raised the
+temperature.
 
 **What the judge knows (hidden from the player)**
 
@@ -279,7 +296,9 @@ spoken line each for Marcus, Priya and Theo.
 **How it scores your line**
 
 - Calmer: acknowledging both sides, naming the real problem, drawing Theo in,
-  proposing a concrete next step.
+  proposing a concrete next step. A line that names the real problem, or that
+  resolves the call, never raises tension (the server flips it if the model
+  does).
 - Tenser: blame, taking one side, invented facts, steamrolling.
 - Reactions are spoken lines only (no stage directions), stay consistent with
   what each person already said, and stay on this story.
@@ -354,8 +373,8 @@ Once resolved, Thimble says:
 
 ## 8. Leave and update Dana (AI)
 
-**Leave** ends the call (at any point, resolved or not). The script and side
-chat stop, Dana's thread opens with a reply box ("Tell Dana how it went"), and
+**Leave** ends the call (at any point, resolved or not). The call timer
+freezes, the script and side chat stop, Dana's thread opens with a reply box ("Tell Dana how it went"), and
 Thimble says:
 
 > **Thimble (private):** The meeting's over. Dana asked for an update, so message her and tell her

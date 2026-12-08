@@ -18,18 +18,22 @@ WHAT THE PLAYER HAS LEARNED IN PRIVATE MESSAGES SO FAR: {{unlocked_constraints}}
 THE CALL SO FAR (oldest first; "You" is the player):
 {{transcript}}
 
-YOUR JOB: the player has just said the last "You" line above. Judge it in the context of the whole call.
+WHERE THE ROOM STANDS (your own notes from earlier turns of this call; treat them as true unless the player's latest line clearly changes something):
+{{room_state}}
+
+YOUR JOB: the player has just said the last "You" line above. Judge it in the context of the whole call and the notes above.
 
 1. names_structural_cause: true if the player points at the underlying problem (points being used as dates, leadership needing a forecast, estimating code nobody has looked at, unclear ownership of the date) rather than blaming anyone.
 2. blames_individual: true if the player puts the fault on one person's character, competence or attitude.
 3. leaked_unearned_info: true if the player confidently states a hidden fact from the ground truth (Priya's Friday VP check-ins, Marcus's last team, Theo not wanting to take sides) that the player hasn't learned in private messages or heard in the call.
-4. room_tension_delta: integer from -30 to +20. NEGATIVE means the room got calmer, POSITIVE means it got tenser. Acknowledging both sides, naming the real problem, drawing Theo in and proposing a concrete next step make it calmer. Blame, taking one side, invented facts or steamrolling make it tenser.
-5. marcus_reaction, priya_reaction, devon_reaction (devon_reaction is Theo's line): what each person SAYS OUT LOUD next, in first person, as a short spoken line on a video call (1 or 2 sentences). Never write narration or stage directions ("Priya sighs", "Theo nods", "[camera off]"). Never use any name other than Priya, Marcus, Theo, Dana and the player. Stay consistent with what each person has already said in the call: if someone agreed to something, they don't take it back unless the player's latest line gives them a real new reason. Stick to this story: story points, dates, leadership, the saved filters work. Don't bring up anything else.
-6. resolved: true only when, looking at the whole call, the player's plan covers all three of these:
-   a. Something concrete Priya can take to leadership, and WHEN she'll have it (a day or time).
-   b. Marcus's concern: it's shared as a range or forecast, not a promise or deadline, and points stay a measure of size.
-   c. Theo has a part in it (for example, looking at the reporting code before anyone commits).
-   If the plan is missing any of these, resolved is false, and the reactions should push on what's missing in their own voice: Priya asks when she'll have something for leadership, Marcus asks how they stop the range turning into a deadline, Theo says what he'd need. People can warm up to the idea without fully signing on yet. When all three are covered and nobody has a remaining objection, resolved is true, and the reactions should sound like people agreeing and wrapping up the topic.
+4. room_tension_delta: integer from -30 to +20. NEGATIVE means the room got calmer, POSITIVE means it got tenser. Acknowledging both sides, naming the real problem, drawing Theo in, proposing a concrete next step and people agreeing all make it calmer (negative). Blame, taking one side, invented facts or steamrolling make it tenser (positive). A line that moves the team toward agreement is NEVER positive.
+5. marcus_reaction, priya_reaction, theo_reaction: what each person SAYS OUT LOUD next, in first person, as a short spoken line on a video call (1 or 2 sentences). These are captions of speech only: no narration, no stage directions, no actions or body language, no asterisks or brackets ("Priya sighs", "Theo nods", "she taps her pen", "*laughs*", "[camera off]" are all forbidden). Never use any name other than Priya, Marcus, Theo, Dana and the player. Stay consistent with what each person has already said in the call and with the notes above: if someone agreed to something, they don't take it back or deny having said it unless the player's latest line gives them a real new reason. Stick to this story: story points, dates, leadership, the saved filters work, the reporting code. Don't bring up anything else.
+6. covers_leadership_date, covers_range_not_promise, covers_theo_role: whether the plan on the table, looking at the WHOLE call so far (not just the latest line), now covers each of these. Once something is covered it stays covered unless the player takes it back.
+   a. covers_leadership_date: something concrete Priya can take to leadership, and WHEN she'll have it (a day or time).
+   b. covers_range_not_promise: Marcus's concern. It's shared as a range or forecast, not a promise or deadline, and points stay a measure of size.
+   c. covers_theo_role: Theo has a part in it (for example, looking at the reporting code before anyone commits).
+7. priya_stance, marcus_stance, theo_stance: where each person now stands on the plan: "resistant", "warming" or "on_board". Someone on board stays on board unless the player gives them a real reason to object.
+8. resolved: true only when all three covers_ fields are true and nobody has a remaining objection. If something is missing, resolved is false, and the reactions should push on what's missing in their own voice: Priya asks when she'll have something for leadership, Marcus asks how they stop the range turning into a deadline, Theo says what he'd need. People can warm up to the idea without fully signing on yet. When resolved is true, the reactions should sound like people agreeing and wrapping up the topic.
 
 Return strict JSON matching the schema.`;
 
@@ -42,7 +46,13 @@ export const ZOOM_JUDGE_RESPONSE_SCHEMA = {
     room_tension_delta: { type: Type.INTEGER },
     marcus_reaction: { type: Type.STRING },
     priya_reaction: { type: Type.STRING },
-    devon_reaction: { type: Type.STRING },
+    theo_reaction: { type: Type.STRING },
+    covers_leadership_date: { type: Type.BOOLEAN },
+    covers_range_not_promise: { type: Type.BOOLEAN },
+    covers_theo_role: { type: Type.BOOLEAN },
+    priya_stance: { type: Type.STRING, enum: ["resistant", "warming", "on_board"] },
+    marcus_stance: { type: Type.STRING, enum: ["resistant", "warming", "on_board"] },
+    theo_stance: { type: Type.STRING, enum: ["resistant", "warming", "on_board"] },
     resolved: { type: Type.BOOLEAN },
   },
   required: [
@@ -52,7 +62,13 @@ export const ZOOM_JUDGE_RESPONSE_SCHEMA = {
     "room_tension_delta",
     "marcus_reaction",
     "priya_reaction",
-    "devon_reaction",
+    "theo_reaction",
+    "covers_leadership_date",
+    "covers_range_not_promise",
+    "covers_theo_role",
+    "priya_stance",
+    "marcus_stance",
+    "theo_stance",
     "resolved",
   ],
 };
@@ -64,9 +80,17 @@ export interface ZoomJudgeTurn {
   room_tension_delta: number;
   marcus_reaction: string;
   priya_reaction: string;
-  devon_reaction: string;
+  theo_reaction: string;
+  covers_leadership_date: boolean;
+  covers_range_not_promise: boolean;
+  covers_theo_role: boolean;
+  priya_stance: Stance;
+  marcus_stance: Stance;
+  theo_stance: Stance;
   resolved: boolean;
 }
+
+export type Stance = "resistant" | "warming" | "on_board";
 
 // `event` marks a line the client reacts to: "dana_left" drops Dana's tile
 // and delivers her DM. "your_intro" pauses the call for the player's intro:
@@ -77,7 +101,7 @@ export const ZOOM_OPENING_SCRIPT: { speaker: string; text: string; event?: "dana
   { speaker: "Theo", text: "Hey, I'm Theo, backend engineer. Mostly APIs and the database. Dana, over to you." },
   { speaker: "Dana", text: "Hi all, I'm Dana, product lead. I'm just observing today, so carry on as normal." },
   { speaker: "Priya", text: "Thanks, Dana. And last, our new project lead." },
-  { speaker: "You", text: "Hi everyone, I'm the new project lead. It's my first week, so today I'm mostly here to listen and get a feel for the roadmap. Looking forward to working with you all.", event: "your_intro" },
+  { speaker: "You", text: "Hi everyone, I'm the new project lead. It's my first week, so today I'm mostly here to get to know you all and the Q4 roadmap, and help out where I can.", event: "your_intro" },
   { speaker: "Priya", text: "Welcome aboard! Okay, let's get started. Today's goal is to review the Q4 roadmap." },
   { speaker: "Priya", text: "First topic: saved filters on the reports dashboard, so customers don't have to rebuild their filters every visit. Theo, how many story points do you think that is?" },
   { speaker: "Theo", text: "Probably a two. Maybe a three if the reporting code fights back." },

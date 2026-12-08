@@ -17,6 +17,7 @@ body {
 .workspace {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   width: 100%;
 }
 
@@ -3508,4 +3509,101 @@ body {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ---- Playtest feedback fixes ---- */
+
+/* Actions in a caption ([camera off], *laughs*) read as a quiet cue, not words. */
+.speech-action {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+/* Speaking to the room lives at the foot of the call panel on every tab. */
+.room-composer {
+  flex: 0 0 auto;
+  background: #102922;
+}
+
+.room-composer button {
+  white-space: nowrap;
+}
+
+/* Thimble's own composer looks different from the room's, so a private
+   thought isn't sent to the call by mistake. */
+.thimble-panel .composer .thimble-ask-btn,
+.thimble-takeover .composer .thimble-ask-btn {
+  background: #A3CFE0;
+  color: #17372E;
+  white-space: nowrap;
+}
+
+/* The room's mood shows as a soft shift in the stage light: warmer when the
+   team relaxes, a faint red edge when it gets tense. */
+.call2-stage {
+  transition: box-shadow 900ms ease, background-color 900ms ease;
+}
+
+.call2-stage.room-calm {
+  background-color: #21503F;
+  box-shadow: inset 0 0 0 2px rgba(163, 207, 224, 0.28), inset 0 0 60px rgba(163, 207, 224, 0.1);
+}
+
+.call2-stage.room-tense {
+  box-shadow: inset 0 0 0 2px rgba(192, 84, 75, 0.35), inset 0 0 60px rgba(192, 84, 75, 0.12);
+}
+
+/* Narrower desktop panes: Thimble takes less of the stage. */
+@media (min-width: 769px) {
+  .call2-stage-row .thimble-panel {
+    flex-basis: clamp(240px, 30%, 300px);
+  }
+}
+
+/* Phones: Thimble docks over the lower panel, leaving the stage and
+   captions visible above it. */
+@media (max-width: 768px) {
+  .call2-stage-row .thimble-panel {
+    height: min(52dvh, 440px);
+  }
+}
+
+/* Home screen: keep Start game on screen on short or narrow windows. */
+.home {
+  padding-bottom: 0;
+}
+
+.home-start-btn {
+  position: sticky;
+  bottom: 16px;
+  z-index: 2;
+}
+
+.home-card {
+  padding-bottom: 24px;
+}
+
+@media (max-height: 860px) {
+  .home {
+    padding-top: 20px;
+  }
+
+  .home-hero {
+    margin-bottom: 8px;
+  }
+
+  .home-lede {
+    font-size: 15px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .home-panel {
+    padding: 10px 14px 12px;
+    margin-bottom: 10px;
+  }
+
+  .home-cast-card {
+    padding: 6px 4px;
+  }
 }

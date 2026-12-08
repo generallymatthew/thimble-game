@@ -15,6 +15,7 @@ import {
   ZOOM_OPENING_SCRIPT,
   ZOOM_SIDE_CHAT_SCRIPT,
   type ZoomJudgeTurn,
+  type Stance,
 } from "./prompts/zoomJudge.js";
 import {
   RETRO_JUDGE_SYSTEM_PROMPT_TEMPLATE,
@@ -49,11 +50,56 @@ interface NpcState {
   history: { role: "user" | "model"; text: string }[];
 }
 
+// What the judge has settled so far, carried from turn to turn so the team
+// doesn't forget what they agreed to.
+interface RoomState {
+  covered: { leadership_date: boolean; range_not_promise: boolean; theo_role: boolean };
+  stance: { priya: Stance; marcus: Stance; theo: Stance };
+}
+
 interface ZoomState {
   started: boolean;
   tension: number;
   resolved: boolean;
   transcript: { speaker: string; text: string }[];
+  room: RoomState;
+}
+
+function freshRoom(): RoomState {
+  return {
+    covered: { leadership_date: false, range_not_promise: false, theo_role: false },
+    stance: { priya: "resistant", marcus: "resistant", theo: "resistant" },
+  };
+}
+
+function describeRoom(room: RoomState, tension: number): string {
+  const yesNo = (b: boolean) => (b ? "covered" : "not yet covered");
+  const stance = (s: Stance) => (s === "on_board" ? "on board" : s);
+  return [
+    `- Room tension: ${tension} out of 100 (higher is tenser).`,
+    `- Something concrete for leadership, with a when: ${yesNo(room.covered.leadership_date)}.`,
+    `- Shared as a range or forecast, not a promise: ${yesNo(room.covered.range_not_promise)}.`,
+    `- Theo has a part in it: ${yesNo(room.covered.theo_role)}.`,
+    `- Priya is ${stance(room.stance.priya)}, Marcus is ${stance(room.stance.marcus)}, Theo is ${stance(room.stance.theo)}.`,
+  ].join("\n");
+}
+
+// Reactions are captions of speech. Drop anything that reads as a stage
+// direction: text in brackets or asterisks, and sentences that narrate the
+// speaker in the third person ("Priya lets out a small breath...").
+function spokenOnly(speaker: string, text: string): string {
+  const raw = (text ?? "").trim();
+  let out = raw.replace(/\*[^*]*\*/g, " ").replace(/\[[^\]]*\]/g, " ").replace(/\([^)]*\)/g, " ");
+  // Only the speaker's own name: "He has a point" is speech, "Priya sighs" isn't.
+  const narration = new RegExp(`^${speaker}('s)?\\s+[a-z]`);
+  const sentences = out.match(/[^.!?…]+[.!?…]*["'”]?/g) ?? [out];
+  const kept = sentences.filter((s) => {
+    const t = s.trim();
+    if (!t) return false;
+    return !narration.test(t);
+  });
+  out = kept.join(" ").replace(/\s+/g, " ").trim();
+  return out || raw.replace(/[*\[\]]/g, "").trim();
 }
 
 interface RetroLine {
@@ -98,7 +144,7 @@ app.post("/api/session", (_req, res) => {
   sessions.set(sessionId, {
     npcs,
     unlockedConstraints: new Set(),
-    zoom: { started: false, tension: 60, resolved: false, transcript: [] },
+    zoom: { started: false, tension: 60, resolved: false, transcript: [], room: freshRoom() },
     retro: { phase: "not_started", tension: 60, resolved: false, transcript: [], danaReply: null },
     danaThread: [],
   });
@@ -284,10 +330,9 @@ app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
     .slice(-80)
     .map((l) => `${l.speaker}: ${l.text}`)
     .join("\n");
-  const systemPrompt = ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked).replace(
-    "{{transcript}}",
-    transcript
-  );
+  const systemPrompt = ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked)
+    .replace("{{transcript}}", transcript)
+    .replace("{{room_state}}", describeRoom(session.zoom.room, session.zoom.tension));
 
   try {
     const response = await ai.models.generateContent({
@@ -303,17 +348,45 @@ app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
     });
 
     const verdict = JSON.parse(response.text ?? "{}") as ZoomJudgeTurn;
+    const zoom = session.zoom;
 
-    session.zoom.tension = Math.max(0, Math.min(100, session.zoom.tension + verdict.room_tension_delta));
-    session.zoom.transcript.push(
+    // Agreement only ever moves forward: once covered or on board, it stays,
+    // so a later turn can't have someone deny what they agreed to.
+    const room = zoom.room;
+    room.covered.leadership_date ||= !!verdict.covers_leadership_date;
+    room.covered.range_not_promise ||= !!verdict.covers_range_not_promise;
+    room.covered.theo_role ||= !!verdict.covers_theo_role;
+    const rank: Record<Stance, number> = { resistant: 0, warming: 1, on_board: 2 };
+    const advance = (was: Stance, now: Stance | undefined) =>
+      now && rank[now] !== undefined && (rank[now] > rank[was] || verdict.blames_individual) ? now : was;
+    room.stance.priya = advance(room.stance.priya, verdict.priya_stance);
+    room.stance.marcus = advance(room.stance.marcus, verdict.marcus_stance);
+    room.stance.theo = advance(room.stance.theo, verdict.theo_stance);
+
+    const allCovered = room.covered.leadership_date && room.covered.range_not_promise && room.covered.theo_role;
+    const allOnBoard = Object.values(room.stance).every((s) => s === "on_board");
+    const resolved = !!verdict.resolved || (allCovered && allOnBoard);
+
+    // Tension falls when the room moves toward agreement. If the model
+    // returns a rise for a structural reframe or a resolution, flip it.
+    let delta = Math.max(-30, Math.min(20, Math.round(Number(verdict.room_tension_delta) || 0)));
+    const constructive = verdict.names_structural_cause && !verdict.blames_individual;
+    if ((constructive || resolved) && delta > 0) delta = -delta;
+    if (resolved) delta = Math.min(delta, -10);
+    verdict.room_tension_delta = delta;
+    verdict.resolved = resolved;
+
+    verdict.marcus_reaction = spokenOnly("Marcus", verdict.marcus_reaction);
+    verdict.priya_reaction = spokenOnly("Priya", verdict.priya_reaction);
+    verdict.theo_reaction = spokenOnly("Theo", verdict.theo_reaction);
+
+    zoom.tension = Math.max(0, Math.min(100, zoom.tension + delta));
+    zoom.transcript.push(
       { speaker: "Marcus", text: verdict.marcus_reaction },
       { speaker: "Priya", text: verdict.priya_reaction },
-      { speaker: "Theo", text: verdict.devon_reaction }
+      { speaker: "Theo", text: verdict.theo_reaction }
     );
-
-    if (verdict.resolved) {
-      session.zoom.resolved = true;
-    }
+    if (resolved) zoom.resolved = true;
 
     res.json({ verdict, zoom: session.zoom });
   } catch (err) {
