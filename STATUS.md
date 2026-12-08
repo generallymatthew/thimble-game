@@ -1,6 +1,6 @@
 # Thimble game: status
 
-Last updated: 6 December 2026
+Last updated: 8 December 2026
 
 ## What the game is
 
@@ -70,10 +70,11 @@ The full flow, every scripted line and screenshots of each screen are in
 
 ## Not done yet
 
-- **Story mismatch.** The NPC chat prompts, Thimble's prompt, the ticket,
-  Monday's call recording and the Who's who page still tell the older hotfix
-  story, not the story points one. (The call judge was updated on
-  6 December 2026.)
+- **Story rewrite not yet played through.** On 8 December 2026 the private
+  chats with Priya, Marcus and Theo, Thimble's prompt (which now also sees the
+  call transcript), the PLAT-4521 ticket, the recording (now "Last sprint
+  review") and the Who's who page were moved to the story points story.
+  Typechecks pass, but none of it has been tried in a running game yet.
 - **Mission checklist** on the home screen doesn't tick off as you play.
 - **Leaving before Dana does** still shows her "sorry to drop off" message.
 - **The retro scene** still uses the old call layout.

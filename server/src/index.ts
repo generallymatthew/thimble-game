@@ -192,7 +192,15 @@ async function callThimble(
   );
   const unlocked = session.unlockedConstraints.size > 0 ? [...session.unlockedConstraints].join(", ") : "none yet";
 
-  const systemPrompt = THIMBLE_SYSTEM_PROMPT_TEMPLATE.replace("{{unlocked_constraints}}", unlocked)
+  const transcript =
+    session.zoom.transcript
+      .filter((l) => l.speaker !== "Thimble")
+      .slice(-80)
+      .map((l) => `${l.speaker}: ${l.text}`)
+      .join("\n") || "(the call hasn't started yet)";
+
+  const systemPrompt = THIMBLE_SYSTEM_PROMPT_TEMPLATE.replace("{{transcript}}", transcript)
+    .replace("{{unlocked_constraints}}", unlocked)
     .replace("{{trust_scores}}", JSON.stringify(trustScores))
     .replace("{{last_player_event}}", lastPlayerEvent || "none")
     .replace("{{player_question}}", playerQuestion || "(none — this is a proactive check-in)");

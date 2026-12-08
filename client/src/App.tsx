@@ -1155,7 +1155,7 @@ function App() {
       {isSidebarOpen && <div className="mobile-backdrop" onClick={() => setIsSidebarOpen(false)} />}
       {view !== 'zoom' && view !== 'retro' && (
       <aside className={`sidebar ${isSidebarOpen ? 'mobile-open' : ''}`} onClick={() => setIsSidebarOpen(false)}>
-        <div className="workspace-name">Q4 Roadmap — incident</div>
+        <div className="workspace-name">Q4 Roadmap</div>
         <div className="sidebar-clock" key={clockTick}>
           <MiniClock minutes={gameMinutes} />
           <span className="sidebar-clock-label">{formatGameClock(gameMinutes).label}</span>
@@ -1222,7 +1222,7 @@ function App() {
             📋 {TICKET.key}
           </div>
           <div className={`channel ${view === 'recording' ? 'active' : ''}`} onClick={() => setView('recording')}>
-            📼 Monday's call
+            📼 Last sprint review
           </div>
         </div>
       </aside>
@@ -2219,9 +2219,9 @@ function App() {
             <div className="call-topbar-left">
               <span className="call-title">
                 <span className="rec-dot playback-dot" />
-                Monday 4:10pm — Q4 Roadmap Review
+                Last Thursday · Sprint review
               </span>
-              <span className="call-subtitle">Playback — listen in on how this started</span>
+              <span className="call-subtitle">Playback: the last time points turned into days</span>
             </div>
             <span className="call-timer">
               {formatCallTime(recordingPosition)} / {formatCallTime(recordingDuration)}
@@ -2259,7 +2259,7 @@ function App() {
                 )
               })}
               {RECORDING_SCRIPT.filter((l) => l.t <= recordingPosition).length === 0 && (
-                <div className="recording-empty">Press play to listen in on Monday's call.</div>
+                <div className="recording-empty">Press play to listen in on last sprint's review.</div>
               )}
             </div>
 

@@ -21,7 +21,7 @@ export const NPCS: Record<string, NpcDefinition> = {
     displayName: "Marcus",
     systemPrompt: MARCUS_SYSTEM_PROMPT,
     responseSchema: MARCUS_RESPONSE_SCHEMA,
-    openingLine: "hey. saw dana looped you in on the roadmap call. what's up?",
+    openingLine: "hey. sorry, not much of a welcome in there. what's up?",
     initialTrust: 20,
   },
   priya: {
@@ -29,7 +29,7 @@ export const NPCS: Record<string, NpcDefinition> = {
     displayName: "Priya",
     systemPrompt: PRIYA_SYSTEM_PROMPT,
     responseSchema: PRIYA_RESPONSE_SCHEMA,
-    openingLine: "hey! yeah that call got away from us a bit. what did you want to go over?",
+    openingLine: "hi! sorry, that got away from us a bit 😅 what's up?",
     initialTrust: 20,
   },
   devon: {

@@ -417,12 +417,8 @@ stage shows a **Game complete** badge with **Play again** (reloads the game):
   Priya's goal ("review the Q4 roadmap").
 - Thimble says "Hit Send" but the button reads "Send to the call".
 - Nothing tells the player to unmute to speak.
-- The NPCs' private-message prompts, Thimble's prompt, the ticket, Monday's
-  recording and the Who's who page still tell the older hotfix story.
 - If you leave before Dana does, her message still starts "sorry to drop off".
 - The mission checklist doesn't tick off during play.
 - The takeover says Marcus and Theo are talking about "that feature", but
   their side chat is a database migration.
 - Theo is "[camera off, no response]", then chats in the side chat.
-- Thimble's AI replies in the takeover still come from the older story's
-  prompt, so its questions are generic.
