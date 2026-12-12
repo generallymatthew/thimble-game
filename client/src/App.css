@@ -3708,3 +3708,103 @@ body {
   outline: 2px solid #E9B949;
   outline-offset: 2px;
 }
+
+/* Thimble's live dome (ThimbleDome.tsx). It stands on its own with no
+   button chrome; a soft ink-tinted shadow pools under it, per the brand
+   guide, and shrinks as the dome lifts during the idle bounce. */
+.stage-thimble-btn:has(.tdome) {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  width: auto;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+}
+
+.stage-thimble-btn:has(.tdome):focus-visible {
+  outline: 2px solid #E9B949;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.tdome {
+  position: relative;
+  display: inline-block;
+  flex: none;
+}
+
+.tdome-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 78%;
+  height: 16%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, rgba(8, 24, 19, 0.55) 0%, rgba(8, 24, 19, 0.3) 50%, rgba(8, 24, 19, 0.1) 78%, rgba(8, 24, 19, 0) 100%);
+}
+
+.tdome-bob {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.tdome-ring {
+  position: relative;
+  display: block;
+}
+
+.tdome-body {
+  position: absolute;
+  inset: 0;
+  display: block;
+  /* A soft lift off whatever sits behind it. */
+  filter: drop-shadow(0 4px 8px rgba(8, 24, 19, 0.35));
+}
+
+.tdome-mouth {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #F6F1E7;
+  transition: width 0.3s, height 0.3s, left 0.5s, top 0.5s;
+}
+
+.tdome-talking .tdome-mouth {
+  transition: width 0.3s, left 0.5s, top 0.5s;
+}
+
+.tdome-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: rgba(246, 241, 231, 0.85);
+}
+
+/* Idle: a slow 2.6s bounce, with the floor shadow shrinking as it rises. */
+.tdome-idle .tdome-bob {
+  animation: tdome-bounce 2.6s ease-in-out infinite;
+}
+
+.tdome-idle .tdome-shadow {
+  animation: tdome-shadow 2.6s ease-in-out infinite;
+}
+
+@keyframes tdome-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6%); }
+}
+
+@keyframes tdome-shadow {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: 1; }
+  50% { transform: translateX(-50%) scale(0.82); opacity: 0.7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tdome-idle .tdome-bob,
+  .tdome-idle .tdome-shadow {
+    animation: none;
+  }
+}

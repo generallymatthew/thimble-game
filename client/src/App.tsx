@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import { ThimbleDome, type ThimbleState } from './ThimbleDome'
 import { Avatar, PlayerFacePicker, followVoice, primeVoiceAudio, voiceNotPlaying } from './Avatar'
 import { TICKET, RECORDING_SCRIPT, CONSTRAINT_TO_NPC, PEOPLE } from './content'
 
@@ -340,6 +341,22 @@ function App() {
   thimbleMessagesRef.current = thimbleMessages
   // Starts true: Thimble "types" its welcome in, one message at a time.
   const [thimbleTyping, setThimbleTyping] = useState(true)
+  // Thimble "talks" for a moment each time one of its messages lands.
+  const [thimbleTalking, setThimbleTalking] = useState(false)
+  useEffect(() => {
+    if (thimbleMessages[thimbleMessages.length - 1]?.role !== 'thimble') return
+    setThimbleTalking(true)
+    const timer = window.setTimeout(() => setThimbleTalking(false), 2600)
+    return () => window.clearTimeout(timer)
+  }, [thimbleMessages])
+  // Phones get a smaller Thimble button.
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 768px)').matches)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    const onChange = () => setIsNarrow(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
   // Thimble's latest unread message, shown as a bubble peeking out of its button.
   const [thimblePeek, setThimblePeek] = useState<string | null>(null)
   // The intro Thimble suggests when it's your turn in the call's round of
@@ -1156,6 +1173,16 @@ function App() {
     </div>
   )
 
+  // Thinking while it writes, talking as a message lands, listening while
+  // anyone in the call speaks, otherwise idle.
+  const thimbleState: ThimbleState = thimbleTyping
+    ? 'thinking'
+    : thimbleTalking
+      ? 'talking'
+      : speakingName
+        ? 'listening'
+        : 'idle'
+
   const stageThimble = (
     <>
     {thimblePeek && !isThimbleOpen && (
@@ -1176,7 +1203,7 @@ function App() {
       title="Ask Thimble"
       onClick={() => (isThimbleOpen ? setIsThimbleOpen(false) : openThimble())}
     >
-      <span className={`thimble-avatar dome-${domeMood}`} />
+      <ThimbleDome state={thimbleState} size={isNarrow ? (hasJoinedZoom ? 46 : 56) : hasJoinedZoom ? 64 : 56} />
       {hasUnread && !isThimbleOpen && <span className="dome-badge" />}
     </button>
     </>
