@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thimble Game Brand Guide</title>
+<meta name="claude:search" content="A visual brand guide for the Thimble game: colour swatches, type scale, wordmarks, the Thimble mascot in its live states, cartoon cast faces, and rendered examples of every interface pattern in the game, from buttons and badges to chat bubbles, call bars, captions and end cards. Laid out like a quick-reference style guide on a warm oat page.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light; --pink:#F3829A; --pink-edge:#C25E74; --pink-700:#8c0d28; --ever:#17372E; --deep:#102922; --bar:#13312A; --raised:#1E463A; --mine:#3E5A51; --moss:#3F6B5E; --honey:#E9B949; --honey-edge:#B8902F; --oat:#F6F1E7; --oat-deep:#eee7db; --blue:#A3CFE0; --mint:#B0DED1; --danger:#C0544B; --green:#7CC4A4; --orange:#E8955A; --violet:#8E7CC3; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--oat); color: var(--ever); font-family: 'Manrope', system-ui, sans-serif; overflow-x: clip; }
+  button { font: inherit; }
+  a { color: var(--pink-700); }
+  code { font-family: ui-monospace, 'SF Mono', monospace; font-size: 12px; overflow-wrap: anywhere; }
+  .mg-section { width: 100%; max-width: 1040px; margin: 0 auto; padding: 56px 32px; border-bottom: 1px solid rgba(23,55,46,0.12); }
+  .mg-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--pink-700); margin: 0 0 8px; }
+  .mg-h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 24px; }
+  .mg-h3 { font-size: 17px; font-weight: 800; margin: 40px 0 6px; }
+  .mg-lede { font-size: 13px; line-height: 1.6; opacity: 0.8; max-width: 640px; margin: 0 0 20px; }
+  .mg-swatch-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+  .mg-swatch-grid.six { grid-template-columns: repeat(6, minmax(0,1fr)); gap: 12px; }
+  @media (max-width: 720px) { .mg-swatch-grid, .mg-swatch-grid.six { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .mg-swatch { border-radius: 16px; overflow: hidden; border: 1px solid rgba(23,55,46,0.12); background: #fff; }
+  .mg-swatch-fill { height: 96px; }
+  .six .mg-swatch-fill { height: 60px; }
+  .mg-swatch-body { padding: 14px 16px; }
+  .six .mg-swatch-body { padding: 10px 12px; }
+  .mg-swatch-name { font-weight: 800; font-size: 14px; margin: 0 0 2px; }
+  .six .mg-swatch-name { font-size: 13px; }
+  .mg-swatch-hex { font-size: 12px; font-family: ui-monospace, 'SF Mono', monospace; opacity: 0.65; margin: 0 0 6px; }
+  .mg-swatch-role { font-size: 12px; opacity: 0.75; margin: 0; line-height: 1.4; }
+  .mg-note { font-size: 13px; line-height: 1.6; padding: 14px 16px; border-radius: 12px; background: var(--oat-deep); margin-top: 16px; }
+  .mg-row { display: flex; flex-wrap: wrap; gap: 24px; }
+  .mg-col { flex: 1 1 260px; }
+  .mg-mini-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; margin: 0 0 10px; }
+  .mg-logo-tile { border-radius: 16px; padding: 28px; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 120px; }
+  .mg-radius-box { border: 2px solid var(--ever); width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+  .mg-list { font-size: 13px; line-height: 1.7; opacity: 0.85; margin: 0; padding-left: 18px; }
+  .mg-tag { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 999px; background: var(--oat-deep); color: var(--ever); }
+  .scroll { display: flex; gap: 6px; flex-wrap: wrap; }
+  .scroll a { font-size: 12px; font-weight: 700; text-decoration: none; color: var(--ever); background: #fff; border: 1px solid rgba(23,55,46,0.12); border-radius: 999px; padding: 6px 12px; }
+
+  /* Specimens: each pattern shown as it appears in the game */
+  .spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .spec { border-radius: 16px; overflow: hidden; border: 1px solid rgba(23,55,46,0.12); background: #fff; display: flex; flex-direction: column; }
+  .spec.wide { grid-column: 1 / -1; }
+  .stage { background: var(--ever); color: var(--oat); padding: 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; flex: 1; }
+  .stage.oat { background: var(--oat); color: var(--ever); }
+  .stage.deep { background: var(--deep); }
+  .stage.col { flex-direction: column; align-items: stretch; }
+  .spec-cap { padding: 12px 16px; border-top: 1px solid rgba(23,55,46,0.1); }
+  .spec-cap b { display: block; font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+  .spec-cap span { display: block; font-size: 12px; line-height: 1.5; opacity: 0.72; }
+
+  /* Game components (values from client/src/App.css) */
+  .btn { border: none; cursor: pointer; font-family: 'Manrope', sans-serif; }
+  .btn-start { padding: 16px 40px; border-radius: 999px; background: var(--pink); color: var(--ever); font-size: 18px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 5px 0 var(--pink-edge); transition: transform 100ms ease, box-shadow 100ms ease; }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--pink-edge); }
+  .btn-start:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--pink-edge); }
+  .btn-start:focus-visible, .btn:focus-visible { outline: 3px solid var(--honey); outline-offset: 4px; }
+  .btn-end { padding: 12px 22px; border-radius: 999px; background: var(--pink); color: var(--ever); font-size: 15px; font-weight: 800; box-shadow: 0 4px 0 var(--pink-edge); }
+  .btn-end:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--pink-edge); }
+  .btn-sm { padding: 8px 16px; border-radius: 999px; background: var(--pink); color: var(--ever); font-size: 13px; font-weight: 700; }
+  .btn-sm.x { font-weight: 800; padding: 8px 14px; }
+  .btn-send { padding: 10px 18px; border-radius: 999px; background: var(--oat); color: var(--ever); font-size: 14px; font-weight: 700; }
+  .btn-send:disabled { background: rgba(246,241,231,.2); color: rgba(23,55,46,.5); cursor: not-allowed; }
+  .btn-ask { padding: 10px 18px; border-radius: 999px; background: var(--blue); color: var(--ever); font-size: 14px; font-weight: 700; }
+  .btn-ink { padding: 10px 18px; border-radius: 999px; background: var(--ever); color: var(--oat); font-size: 14px; font-weight: 700; }
+  .btn-leave { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; background: var(--danger); color: var(--oat); font-size: 13px; font-weight: 700; }
+  .btn-leave:disabled { opacity: .45; }
+  .btn-ring { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(246,241,231,.7); background: transparent; color: var(--oat); display: grid; place-items: center; }
+  .btn-head { width: 28px; height: 28px; border-radius: 8px; background: rgba(246,241,231,.08); color: var(--oat); display: grid; place-items: center; }
+  .btn-head.light { background: rgba(23,55,46,.08); color: var(--ever); border-radius: 50%; }
+  .barbtn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 58px; padding: 6px 6px 5px; border-radius: 10px; background: none; color: rgba(246,241,231,.6); font: 600 10.5px 'Manrope', sans-serif; }
+  .barbtn.on { color: var(--oat); }
+  .barbtn.hover { background: rgba(246,241,231,.06); }
+  .barbtn:disabled { opacity: .4; }
+  .barbtn.active { color: var(--oat); }
+  .barbtn.active::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -11px; height: 3px; border-radius: 3px; background: var(--pink); }
+  .dot { position: absolute; top: 4px; right: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--honey); }
+
+  .lockup { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; white-space: nowrap; }
+  .lk-top { font-size: 15px; font-weight: 600; opacity: .6; line-height: 1.2; }
+  .lockup.sm .lk-top { font-size: 13px; }
+  .badge-game { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--ever); background: var(--honey); padding: 4px 9px; border-radius: 6px; transform: rotate(-4deg); box-shadow: 0 3px 0 var(--honey-edge); }
+  .badge-end { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ever); background: var(--honey); padding: 4px 10px; border-radius: 6px; }
+  .lbl-level { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
+  .lbl-ready { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--honey); }
+  .lbl-panel { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--honey); }
+  .lbl-group { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgba(246,241,231,.42); }
+  .lbl-ink { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(23,55,46,.6); }
+  .private { padding: 8px 10px; border-radius: 10px; background: rgba(233,185,73,.1); color: var(--honey); font-size: 11.5px; }
+  .udot { width: 8px; height: 8px; border-radius: 50%; background: var(--honey); display: inline-block; }
+
+  .av { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--ever); overflow: hidden; }
+  .av.s26 { width: 26px; height: 26px; font-size: 11px; }
+  .av.s40 { width: 40px; height: 40px; font-size: 16px; font-weight: 800; }
+  .av.s64 { width: 64px; height: 64px; font-size: 22px; font-weight: 800; }
+  .av.s96 { width: 96px; height: 96px; font-size: 22px; font-weight: 800; }
+  .av.speaking { box-shadow: 0 0 0 2px var(--deep), 0 0 0 4px var(--honey); }
+  .av.stagering { width: 140px; height: 140px; font-size: 46px; font-weight: 800; box-shadow: 0 0 0 5px var(--raised), 0 0 0 9px var(--honey); }
+  .av.thim { background: var(--oat); }
+  .stack { display: flex; flex: none; }
+  .stack .av { width: 28px; height: 28px; border: 2px solid var(--ever); margin-left: -8px; font-size: 12px; }
+  .stack .av:first-child { margin-left: 0; }
+  .face { width: 100%; height: 100%; display: block; border-radius: 50%; }
+  .face-eyes { transform-box: fill-box; transform-origin: center; animation: face-blink 4.6s infinite; }
+  @keyframes face-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+
+  .dome { display: inline-block; width: 26px; height: 26px; border-radius: 50% 50% 48% 52% / 58% 58% 42% 42%; background-color: rgb(191,192,186); box-shadow: inset -6px -7px 8px -5px rgba(0,0,0,.22), inset 4px 5px 7px -5px rgba(255,255,255,.32);
+    background-image: radial-gradient(circle at 15% 15%, rgba(255,255,255,.7) 0%, transparent 16%), radial-gradient(circle at 15% 15%, rgba(163,207,224,.85) 0%, transparent 68%), radial-gradient(circle at 85% 15%, rgba(176,222,209,.4) 0%, transparent 34%), radial-gradient(circle at 80% 85%, rgba(233,185,73,.3) 0%, transparent 28%), radial-gradient(circle at 20% 85%, rgba(243,130,154,.3) 0%, transparent 28%); }
+  .dome.att { background-image: radial-gradient(circle at 15% 15%, rgba(255,255,255,.7) 0%, transparent 16%), radial-gradient(circle at 15% 15%, rgba(163,207,224,.35) 0%, transparent 30%), radial-gradient(circle at 85% 15%, rgba(176,222,209,.35) 0%, transparent 30%), radial-gradient(circle at 80% 85%, rgba(233,185,73,.85) 0%, transparent 66%), radial-gradient(circle at 20% 85%, rgba(243,130,154,.3) 0%, transparent 28%); }
+  .dome.alert { background-image: radial-gradient(circle at 15% 15%, rgba(255,255,255,.7) 0%, transparent 16%), radial-gradient(circle at 15% 15%, rgba(163,207,224,.3) 0%, transparent 27%), radial-gradient(circle at 85% 15%, rgba(176,222,209,.3) 0%, transparent 27%), radial-gradient(circle at 80% 85%, rgba(233,185,73,.35) 0%, transparent 30%), radial-gradient(circle at 20% 85%, rgba(243,130,154,.9) 0%, transparent 70%); }
+  .dome.d20 { width: 20px; height: 20px; } .dome.d34 { width: 34px; height: 34px; } .dome.d40 { width: 40px; height: 40px; } .dome.d52 { width: 52px; height: 52px; } .dome.d64 { width: 64px; height: 64px; }
+  .bob { animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+  .tbtn { position: relative; width: 64px; height: 64px; border-radius: 50%; background: var(--oat); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.3); flex: none; }
+  .tbtn .udot { position: absolute; top: 6px; right: 6px; }
+  .peek { position: relative; display: flex; align-items: center; width: 280px; height: 64px; background: var(--oat); color: var(--ever); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .peek::after { content: ''; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); border: 8px solid transparent; border-left-color: var(--oat); }
+  .peek-body { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 0 4px 0 16px; overflow: hidden; }
+  .peek-name { font-size: 11px; font-weight: 800; color: var(--moss); }
+  .peek-text { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .peek-x { width: 28px; height: 28px; margin-right: 8px; border-radius: 50%; color: rgba(23,55,46,.55); display: grid; place-items: center; font-size: 16px; }
+
+  /* Chat */
+  .tpanel { width: 100%; max-width: 340px; background: var(--oat); color: var(--ever); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+  .tpanel-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-weight: 700; font-size: 14px; border-bottom: 1px solid rgba(23,55,46,.12); }
+  .tpanel-head .btn-head { margin-left: auto; }
+  .tmsgs { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .tmsg { font-size: 13px; line-height: 1.5; padding: 9px 13px; border-radius: 14px; max-width: 85%; }
+  .tmsg.thimble { background: rgba(233,185,73,.3); align-self: flex-start; border-radius: 14px 14px 14px 2px; }
+  .tmsg.you { background: var(--pink); font-weight: 600; align-self: flex-end; border-radius: 14px 14px 2px 14px; }
+  .typing { display: flex; gap: 4px; padding: 12px 14px; }
+  .typing span { width: 6px; height: 6px; border-radius: 50%; background: rgba(23,55,46,.55); animation: tdot 1s ease-in-out infinite; }
+  .typing span:nth-child(2) { animation-delay: .15s; } .typing span:nth-child(3) { animation-delay: .3s; }
+  .typing.light span { background: rgba(246,241,231,.6); }
+  @keyframes tdot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+  .suggest { background: #fff; border: 1px solid rgba(23,55,46,.14); border-radius: 14px; padding: 12px 14px; }
+  .suggest p { margin: 6px 0 10px; font-size: 13px; line-height: 1.5; }
+  .composer { display: flex; gap: 10px; padding: 10px 12px; border-top: 1px solid rgba(23,55,46,.12); }
+  .composer input { flex: 1; min-width: 0; border-radius: 999px; padding: 10px 16px; font: 600 13px 'Manrope', sans-serif; background: #fff; color: var(--ever); border: 1.5px solid rgba(23,55,46,.2); }
+  .composer.dark { border-top-color: rgba(246,241,231,.1); background: var(--deep); padding: 12px; }
+  .composer.dark input { background: var(--raised); color: var(--oat); border-color: rgba(246,241,231,.2); }
+  .composer.dark input.focus { border-color: var(--honey); box-shadow: 0 0 0 2px rgba(233,185,73,.25); }
+  .composer input::placeholder { color: inherit; opacity: .55; }
+
+  .dpanel { width: 100%; max-width: 340px; background: var(--deep); color: var(--oat); border-radius: 16px; overflow: hidden; }
+  .dpanel-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid rgba(246,241,231,.1); font-size: 15px; font-weight: 800; }
+  .dpanel-head .acts { margin-left: auto; display: flex; gap: 4px; }
+  .dpanel-body { padding: 12px; }
+  .line { display: flex; gap: 8px; margin-bottom: 10px; align-items: flex-start; }
+  .bubble { max-width: 85%; padding: 9px 12px; border-radius: 4px 14px 14px 14px; background: var(--raised); font-size: 13px; line-height: 1.45; }
+  .bubble small { display: block; font-size: 11px; font-weight: 700; color: rgba(246,241,231,.6); margin-bottom: 2px; }
+  .bubble small.dana { color: var(--honey); } .bubble small.you { color: var(--pink); }
+  .line.mine { justify-content: flex-end; } .line.mine .bubble { border-radius: 14px 4px 14px 14px; background: var(--mine); }
+  .cbubble { background: var(--raised); padding: 9px 13px; border-radius: 14px 14px 14px 2px; font-size: 14px; line-height: 1.5; color: var(--oat); max-width: 260px; }
+  .cbubble.user { background: var(--pink); color: var(--ever); font-weight: 600; border-radius: 14px 14px 2px 14px; }
+
+  /* Call */
+  .cbar { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 16px; background: var(--bar); border-radius: 12px; }
+  .ctitle { margin-right: auto; display: flex; flex-direction: column; }
+  .ctitle strong { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .ctitle strong::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); }
+  .ctitle span { font-size: 12px; color: rgba(246,241,231,.6); }
+  .timer { font-family: ui-monospace, 'SF Mono', 'Space Mono', monospace; font-size: 13px; color: rgba(246,241,231,.6); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .tabs { display: flex; justify-content: space-evenly; width: 100%; padding: 10px 12px 12px; background: var(--bar); border-radius: 12px; }
+  .prow { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-radius: 10px; }
+  .prow.hover { background: rgba(246,241,231,.05); }
+  .prow.gone { opacity: .6; }
+  .pmain { flex: 1; display: flex; flex-direction: column; }
+  .pmain strong { font-size: 13px; font-weight: 700; line-height: 1.35; }
+  .pmain span { font-size: 11.5px; color: rgba(246,241,231,.6); line-height: 1.35; }
+  .pact { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
+  .inline-msg { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px 44px; padding: 9px 12px; border: 1px solid rgba(233,185,73,.55); border-radius: 4px 14px 14px 14px; background: rgba(246,241,231,.06); font-size: 12.5px; line-height: 1.45; }
+  .inline-msg b { color: var(--honey); font-size: 12px; flex: none; }
+  .dock { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid rgba(246,241,231,.14); border-radius: 14px; background: var(--raised); box-shadow: 0 8px 24px rgba(0,0,0,.3); width: 100%; }
+  .dock div { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+  .dock strong { font-size: 13px; } .dock span { font-size: 12px; color: rgba(246,241,231,.65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cstage { position: relative; width: 100%; min-height: 360px; border-radius: 16px; background: var(--raised); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px 24px 150px; text-align: center; }
+  .cstage.calm { background: #21503F; box-shadow: inset 0 0 0 2px rgba(163,207,224,.28), inset 0 0 60px rgba(163,207,224,.1); }
+  .cstage.tense { box-shadow: inset 0 0 0 2px rgba(192,84,75,.35), inset 0 0 60px rgba(192,84,75,.12); }
+  .cstage.small { min-height: 150px; padding: 20px; }
+  .sp-name { font-size: 18px; font-weight: 800; margin-top: 14px; } .sp-role { font-size: 13px; color: rgba(246,241,231,.6); }
+  .caption { position: absolute; left: 104px; right: 104px; bottom: 24px; font-family: Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 19px; line-height: 1.6; color: #fff; margin: 0; }
+  .caption span { background: rgba(8,8,8,.78); padding: 3px 10px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .caption .who { color: var(--honey); font-weight: 500; margin-right: .35em; }
+  .waiting { font-size: 14px; color: rgba(246,241,231,.6); }
+  .endcard { max-width: 440px; text-align: center; }
+  .endcard h3 { font-size: 24px; font-weight: 800; letter-spacing: -.01em; margin: 14px 0 8px; }
+  .endcard p { font-size: 14px; line-height: 1.55; color: rgba(246,241,231,.75); margin: 0 0 18px; }
+  .takeover { width: 100%; background: var(--oat); color: var(--ever); border-radius: 16px; overflow: hidden; }
+  .tk-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid rgba(23,55,46,.12); }
+  .tk-head div { flex: 1; display: flex; flex-direction: column; } .tk-head strong { font-size: 15px; } .tk-head span { font-size: 12px; color: rgba(23,55,46,.6); }
+  .tk-call { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--ever); color: rgba(246,241,231,.75); font-size: 12px; }
+  .tk-call p { flex: 1; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tk-call strong { color: var(--oat); }
+
+  /* Home */
+  .home-title { font-size: 38px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin: 0; color: var(--oat); }
+  .home-lede { font-size: 16px; line-height: 1.6; color: rgba(246,241,231,.8); margin: 0; max-width: 560px; }
+  .hpanel { width: 100%; background: rgba(246,241,231,.05); border: 2px solid rgba(246,241,231,.12); border-radius: 16px; padding: 14px 16px 16px; }
+  .obj { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px 16px; font-size: 14px; font-weight: 600; }
+  .obj li { display: flex; align-items: center; gap: 10px; }
+  .obj li::before { content: ''; width: 16px; height: 16px; flex: none; border: 2px solid rgba(246,241,231,.45); border-radius: 5px; }
+  .obj li.done::before { background: var(--honey); border-color: var(--honey); }
+  .cast { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+  @media (max-width: 600px) { .cast { grid-template-columns: repeat(3, minmax(0,1fr)); } .obj { grid-template-columns: 1fr; } .home-title { font-size: 28px; } }
+  .ccard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 6px; border-radius: 12px; background: rgba(23,55,46,.6); }
+  .ccard strong { font-size: 13px; } .ccard span:last-child { font-size: 11px; line-height: 1.3; color: rgba(246,241,231,.6); }
+  .ccard.ally { background: rgba(163,207,224,.12); outline: 2px dashed rgba(163,207,224,.45); outline-offset: -2px; }
+  .clock { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; background: var(--raised); border: 1px solid rgba(246,241,231,.14); border-radius: 999px; color: var(--oat); font-family: ui-monospace, 'SF Mono', 'Space Mono', monospace; font-size: 12px; }
+
+  /* Type and colour helpers */
+  .ladder { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap: 0; border-radius: 14px; overflow: hidden; }
+  .ladder div { background: var(--ever); padding: 14px 12px; font-size: 13px; font-weight: 700; }
+  .ladder small { display: block; font-size: 11px; font-weight: 600; margin-top: 4px; font-family: ui-monospace, monospace; }
+  .tscale { display: flex; flex-direction: column; gap: 10px; }
+  .tscale div { display: flex; align-items: baseline; gap: 16px; border-bottom: 1px solid rgba(23,55,46,.08); padding-bottom: 8px; }
+  .tscale code { flex: none; width: 150px; opacity: .6; }
+  .motion { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+  @media (max-width: 600px) { .motion { grid-template-columns: repeat(2, minmax(0,1fr)); } .caption { left: 16px; right: 16px; font-size: 15px; } .cstage .tbtn { display: none; } }
+  .msg-in { animation: msgin 2.6s ease-out infinite; }
+  @keyframes msgin { 0% { opacity: 0; transform: translateY(8px); } 12%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  .pulse { animation: pulse 2.2s infinite; } @keyframes pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.08); } }
+  .tick { animation: tick 1.6s ease infinite; } @keyframes tick { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.06); color: var(--honey); } }
+  table.dd { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.dd th, table.dd td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(23,55,46,.1); vertical-align: top; }
+  table.dd th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  /* Mascot cards, as in the Mend brand guide */
+  .tm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+  .tm-card { background: #fff; border: 1px solid rgba(23,55,46,0.12); border-radius: 20px; padding: 22px 14px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .tm-stage { position: relative; width: 140px; height: 150px; display: flex; align-items: center; justify-content: center; }
+  .tm-shadow { position: absolute; left: 50%; bottom: 2px; width: 72%; height: 16px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse closest-side at center, rgba(23,55,46,.34) 0%, rgba(23,55,46,.2) 50%, rgba(23,55,46,.07) 78%, rgba(23,55,46,0) 100%); }
+  .tm-ring { position: relative; width: 110px; height: 110px; }
+  .tm-body { position: absolute; inset: 0; overflow: visible; }
+  .tm-mouth { position: absolute; transform: translate(-50%, -50%); }
+  .tm-dot { position: absolute; left: 0; top: 0; border-radius: 50%; background: rgba(246,241,231,.85); }
+  .tm-desc { font-size: 12px; line-height: 1.5; opacity: 0.75; text-align: center; margin: 0; }
+  .tm-game { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pink-700); margin: 0; }
+  .tm-swatch { font-size: 12px; line-height: 1.5; }
+  .tm-swatch span { display: block; width: 56px; height: 40px; border-radius: 10px; margin-bottom: 6px; }
+  @keyframes thimbleIdleBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+</style>
+</head>
+<body>
+<div style="width:100%;display:flex;flex-direction:column;align-items:center">
+
+  <div style="width:100%;max-width:1040px;margin:0 auto;padding:64px 32px 28px">
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <span class="lockup "><span class="lk-top">Game with</span><img src="logo/thimble-wordmark-evergreen.svg" alt="thimble" style="height:38px;width:auto"></span>
+      <div style="margin-left:auto;font-size:13px;opacity:.6;font-weight:600">Brand quick reference · every pattern in the game</div>
+    </div>
+    <nav class="scroll" style="margin-top:28px">
+      <a href="#colors">Colors</a><a href="#type">Typography</a><a href="#logo">Logo</a><a href="#mascot">Mascot</a><a href="#cast">Characters</a><a href="#shape">Shape</a><a href="#buttons">Buttons</a><a href="#labels">Badges</a><a href="#chat">Chat</a><a href="#call">Call</a><a href="#home">Home</a><a href="#motion">Motion</a><a href="#voice">Voice</a>
+    </nav>
+  </div>
+
+  <!-- Colors -->
+  <div class="mg-section" id="colors">
+    <p class="mg-kicker">Colors</p>
+    <h2 class="mg-h2">Palette</h2>
+    <div class="mg-swatch-grid">
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#F3829A"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Pink</p><p class="mg-swatch-hex">#F3829A</p><p class="mg-swatch-role">Primary. The player, Start and Send buttons, your bubbles. Never body text on light bg.</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#17372E"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Evergreen</p><p class="mg-swatch-hex">#17372E</p><p class="mg-swatch-role">Ink and the game's ground. Text on every light colour.</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#E9B949"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Honey</p><p class="mg-swatch-hex">#E9B949</p><p class="mg-swatch-role">Thimble's colour. Labels, badges, unread dots, the speaking ring, focus.</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#F6F1E7;border-bottom:1px solid rgba(23,55,46,.12)"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Oat</p><p class="mg-swatch-hex">#F6F1E7</p><p class="mg-swatch-role">Text on Evergreen, and Thimble's private panel.</p></div></div>
+    </div>
+
+    <h3 class="mg-h3">Game surfaces</h3>
+    <p class="mg-lede">The game lives on Evergreen. These steps build depth without new hues: darker for frames, lighter for things on top.</p>
+    <div class="mg-swatch-grid six">
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#102922"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Deep</p><p class="mg-swatch-hex">#102922</p><p class="mg-swatch-role">Side panel, sidebar</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#13312A"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Bar</p><p class="mg-swatch-hex">#13312A</p><p class="mg-swatch-role">Call top bar</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#17372E"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Evergreen</p><p class="mg-swatch-hex">#17372E</p><p class="mg-swatch-role">Page ground</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#1E463A"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Raised</p><p class="mg-swatch-hex">#1E463A</p><p class="mg-swatch-role">Stage, bubbles, inputs</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#21503F"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Stage calm</p><p class="mg-swatch-hex">#21503F</p><p class="mg-swatch-role">Stage when the room relaxes</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#3E5A51"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Mine</p><p class="mg-swatch-hex">#3E5A51</p><p class="mg-swatch-role">Your bubble in DMs</p></div></div>
+    </div>
+
+    <h3 class="mg-h3">Thimble, signals and cast</h3>
+    <div class="mg-swatch-grid six">
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#A3CFE0"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Idle blue</p><p class="mg-swatch-hex">#A3CFE0</p><p class="mg-swatch-role">Calm, level label, Ask button</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#B0DED1"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Mint</p><p class="mg-swatch-hex">#B0DED1</p><p class="mg-swatch-role">Bloom only</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#C0544B"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Danger</p><p class="mg-swatch-hex">#C0544B</p><p class="mg-swatch-role">Leave, tense room edge</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#7CC4A4"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Cast green</p><p class="mg-swatch-hex">#7CC4A4</p><p class="mg-swatch-role">Marcus</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#E8955A"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Cast orange</p><p class="mg-swatch-hex">#E8955A</p><p class="mg-swatch-role">Theo</p></div></div>
+      <div class="mg-swatch"><div class="mg-swatch-fill" style="background:#3F6B5E"></div><div class="mg-swatch-body"><p class="mg-swatch-name">Moss</p><p class="mg-swatch-hex">#3F6B5E</p><p class="mg-swatch-role">Neutral avatars, peek name</p></div></div>
+    </div>
+
+    <h3 class="mg-h3">Oat on Evergreen</h3>
+    <p class="mg-lede">Text and lines on Evergreen are always Oat at a set strength, never grey. Text stops at 55%.</p>
+    <div class="ladder">
+      <div style="color:#F6F1E7">Title<small>100%</small></div>
+      <div style="color:rgba(246,241,231,.8)">Lede<small>80%</small></div>
+      <div style="color:rgba(246,241,231,.75)">End card text<small>75%</small></div>
+      <div style="color:rgba(246,241,231,.6)">Role, agenda<small>60%</small></div>
+      <div style="color:rgba(246,241,231,.55)">Footnote<small>55% minimum</small></div>
+      <div style="color:rgba(246,241,231,.42)">Group label<small>42% caps only</small></div>
+    </div>
+    <div class="ladder" style="margin-top:8px">
+      <div><span style="display:block;height:24px;border:2px solid rgba(246,241,231,.45);border-radius:6px"></span><small style="color:rgba(246,241,231,.6)">Control outline 45%</small></div>
+      <div><span style="display:block;height:24px;border:1.5px solid rgba(246,241,231,.2);border-radius:999px"></span><small style="color:rgba(246,241,231,.6)">Input border 20%</small></div>
+      <div><span style="display:block;height:24px;border:1px solid rgba(246,241,231,.14);border-radius:6px"></span><small style="color:rgba(246,241,231,.6)">Card border 14%</small></div>
+      <div><span style="display:block;height:24px;border:2px solid rgba(246,241,231,.12);border-radius:6px"></span><small style="color:rgba(246,241,231,.6)">Panel border 12%</small></div>
+      <div><span style="display:block;height:24px;background:rgba(246,241,231,.06);border-radius:6px"></span><small style="color:rgba(246,241,231,.6)">Hover fill 6%</small></div>
+      <div><span style="display:block;height:24px;background:rgba(246,241,231,.05);border-radius:6px"></span><small style="color:rgba(246,241,231,.6)">Panel fill 5%</small></div>
+    </div>
+    <div class="mg-note"><strong>Don't:</strong> Pink or Honey as body text on light backgrounds (2.2:1 and 1.6:1, fails WCAG AA); use pink-700 (#8C0D28) for pink-toned text. Text on Pink, Honey, Blue, Mint or Oat is always Evergreen. Two pairs in the game sit under 4.5:1 and stay large and bold: Oat on Danger (4.0:1) and Evergreen at 60% on Oat (3.7:1).</div>
+  </div>
+
+  <!-- Typography -->
+  <div class="mg-section" id="type">
+    <p class="mg-kicker">Typography</p>
+    <h2 class="mg-h2">Manrope</h2>
+    <p class="mg-mini-label">Headlines and buttons: weight 800, tight tracking</p>
+    <div style="font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin:0 0 24px">Get your new team through a tense meeting</div>
+    <p class="mg-mini-label">UI and body: weight 500 to 700</p>
+    <p style="font-size:16px;font-weight:500;line-height:1.55;max-width:640px;margin:0 0 28px">You're the new project lead. The team can't agree on whether story points mean days, your manager drops off the call, and the room goes quiet. It's up to you to step in.</p>
+    <div class="mg-row">
+      <div class="mg-col" style="flex-basis:420px">
+        <p class="mg-mini-label">Scale as used in the game</p>
+        <div class="tscale">
+          <div><code>display 38 / 800</code><span style="font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.1">Home headline</span></div>
+          <div><code>title 24 / 800</code><span style="font-size:24px;font-weight:800;letter-spacing:-.01em">Team Sync: Q4 Roadmap Review</span></div>
+          <div><code>button 18 / 800</code><span style="font-size:18px;font-weight:800;letter-spacing:.02em">Start game</span></div>
+          <div><code>speaker 18 / 800</code><span style="font-size:18px;font-weight:800">Priya</span></div>
+          <div><code>lede 16 / 500</code><span style="font-size:16px;font-weight:500">Intro paragraphs</span></div>
+          <div><code>panel head 15 / 800</code><span style="font-size:15px;font-weight:800">People</span></div>
+          <div><code>body 14 / 600</code><span style="font-size:14px;font-weight:600">Help the team agree on a way forward</span></div>
+          <div><code>chat 13 / 500</code><span style="font-size:13px;font-weight:500">The room's gone quiet. Want to ask what each of them needs?</span></div>
+          <div><code>meta 11.5 to 12 / 500</code><span style="font-size:12px;font-weight:500;opacity:.7">Project Manager / Scrum Master · speaking</span></div>
+          <div><code>caps 11 / 800 +.08em</code><span style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase">Your mission</span></div>
+          <div><code>bar label 10.5 / 600</code><span style="font-size:10.5px;font-weight:600">Raise · Voices · Mic</span></div>
+        </div>
+      </div>
+      <div class="mg-col">
+        <p class="mg-mini-label">Roboto: call captions only</p>
+        <div class="stage" style="border-radius:14px;padding:22px"><p style="margin:0;font-family:Roboto,Arial,sans-serif;font-size:19px;line-height:1.6;color:#fff"><span style="background:rgba(8,8,8,.78);padding:3px 10px;color:var(--honey);font-weight:500">Priya</span> <span style="background:rgba(8,8,8,.78);padding:3px 10px">Two points is two days, right?</span></p></div>
+        <p style="font-size:12px;opacity:.65;margin:10px 0 22px">Roboto 400 at 19px makes the call look like a real meeting app, so Thimble's warmth stays Thimble's.</p>
+        <p class="mg-mini-label">Mono: the clock only</p>
+        <div class="stage" style="border-radius:14px;justify-content:flex-start"><span class="clock tick"><svg viewBox="0 0 32 32" width="18" height="18"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/><line x1="16" y1="16" x2="16" y2="8" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="rotate(300 16 16)"/><line x1="16" y1="16" x2="16" y2="5" stroke="currentColor" stroke-opacity=".7" stroke-width="1.5" stroke-linecap="round" transform="rotate(252 16 16)"/></svg>09:42</span><span class="timer">1:35</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Logo -->
+  <div class="mg-section" id="logo">
+    <p class="mg-kicker">Logo</p>
+    <h2 class="mg-h2">Thimble wordmark</h2>
+    <p class="mg-lede">The product name in a hand-lettered script, set in one solid colour. The dot of the "i" is Thimble itself: the resting dome with its pill mouth. For the game it sits in a lockup that reads "Game with thimble".</p>
+    <div class="mg-row">
+      <div class="mg-col" style="flex-basis:220px"><div class="mg-logo-tile" style="background:var(--oat);border:1px solid rgba(23,55,46,.12)"><img src="logo/thimble-wordmark-evergreen.svg" alt="Thimble" style="height:40px;width:auto"></div><p class="mg-mini-label" style="margin-top:8px;text-align:center">Evergreen on Oat or white</p></div>
+      <div class="mg-col" style="flex-basis:220px"><div class="mg-logo-tile" style="background:var(--ever);color:var(--oat)"><span class="lockup "><span class="lk-top">Game with</span><img src="logo/thimble-wordmark-white.svg" alt="thimble" style="height:34px;width:auto"></span></div><p class="mg-mini-label" style="margin-top:8px;text-align:center">Game lockup on Evergreen</p></div>
+      <div class="mg-col" style="flex-basis:220px"><div class="mg-logo-tile" style="background:var(--ever)"><img src="logo/thimble-wordmark-pink.svg" alt="Thimble" style="height:40px;width:auto"></div><p class="mg-mini-label" style="margin-top:8px;text-align:center">Pink on Evergreen</p></div>
+    </div>
+    <ul class="mg-list" style="margin-top:18px">
+      <li>Files: <code>logo/thimble-wordmark-evergreen.svg</code>, <code>-white.svg</code>, <code>-pink.svg</code>.</li>
+      <li>Game lockup: "Game with" on one line above the wordmark, left-aligned with it, 2px gap. Manrope 600 at 60% strength, 15px over a 34 to 38px wordmark (13px over 30px). All one colour: Oat or white on Evergreen, Evergreen on Oat.</li><li>No tag, badge or box around "Game".</li>
+      <li>Keep the dot the same colour as the letters. Minimum height 20px.</li>
+      <li>No icon mark yet: the game's favicon is still the Vite default.</li>
+    </ul>
+  </div>
+
+  <!-- Mascot -->
+  <div class="mg-section" id="mascot">
+    <p class="mg-kicker">Mascot</p>
+    <h2 class="mg-h2">Thimble</h2>
+    
+<p style="font-size:13px;line-height:1.6;opacity:.8;max-width:640px;margin:0 0 20px">A soft dome, not a face or a character. Its colour is a bloom of four state colours that are always present together; each state only shifts their weights so its own colour leads. A faint shadow pools on the floor beneath it.</p>
+<div class="tm-grid">
+      <div class="tm-card">
+        <div class="tm-stage"><div class="tm-shadow"></div><div class="tm-ring" id="tm-r-idle"><div class="tm-body" id="tm-b-idle"><div class="tm-mouth" id="tm-m-idle"></div></div></div></div>
+        <p class="mg-mini-label" style="margin: 0;">Idle / Ready</p><p class="tm-game">In the game: Calm</p>
+        <p class="tm-desc">Fixed soft-dome shape, slow 2.6s bounce. Blue leads the bloom.</p>
+      </div>
+      <div class="tm-card">
+        <div class="tm-stage"><div class="tm-shadow"></div><div class="tm-ring" id="tm-r-listening"><div class="tm-body" id="tm-b-listening"><div class="tm-mouth" id="tm-m-listening"></div></div></div></div>
+        <p class="mg-mini-label" style="margin: 0;">Listening</p>
+        <p class="tm-desc">Dome to circle wobble, continuous nod, fast attack to mic level. Mint leads.</p>
+      </div>
+      <div class="tm-card">
+        <div class="tm-stage"><div class="tm-shadow"></div><div class="tm-ring" id="tm-r-thinking"><div class="tm-body" id="tm-b-thinking"><div class="tm-mouth" id="tm-m-thinking"></div><div class="tm-dot" id="tm-d1-thinking"></div><div class="tm-dot" id="tm-d2-thinking"></div><div class="tm-dot" id="tm-d3-thinking"></div></div></div></div>
+        <p class="mg-mini-label" style="margin: 0;">Thinking</p><p class="tm-game">In the game: Attentive</p>
+        <p class="tm-desc">Slower wobble, head-tilt wiggle, off-center mouth, three orbiting dots. Honey leads.</p>
+      </div>
+      <div class="tm-card">
+        <div class="tm-stage"><div class="tm-shadow"></div><div class="tm-ring" id="tm-r-talking"><div class="tm-body" id="tm-b-talking"><div class="tm-mouth" id="tm-m-talking"></div></div></div></div>
+        <p class="mg-mini-label" style="margin: 0;">Talking</p><p class="tm-game">In the game: Alert</p>
+        <p class="tm-desc">Faster wobble and breathe, mouth height driven by voice amplitude. Pink leads.</p>
+      </div>
+      <div class="tm-card">
+        <div class="tm-stage"><div class="tm-shadow"></div><div class="tm-ring" id="tm-r-paused"><div class="tm-body" id="tm-b-paused"><div class="tm-mouth" id="tm-m-paused"></div></div></div></div>
+        <p class="mg-mini-label" style="margin: 0;">Paused</p>
+        <p class="tm-desc">Frozen: no breathing, no wobble. The bloom settles to an even four-way blend.</p>
+      </div>
+    </div>
+<div class="mg-row" style="margin-top:22px">
+<div class="tm-swatch"><span style="background:var(--blue)"></span>Idle blue<br><code>#A3CFE0</code></div>
+<div class="tm-swatch"><span style="background:var(--mint)"></span>Listening mint<br><code>#B0DED1</code></div>
+<div class="tm-swatch"><span style="background:var(--honey)"></span>Thinking honey<br><code>#E9B949</code></div>
+<div class="tm-swatch"><span style="background:var(--pink)"></span>Talking pink<br><code>#F3829A</code></div>
+</div>
+
+    <h3 class="mg-h3">How Thimble shows up in the game</h3>
+    <div class="spec-grid">
+      <div class="spec"><div class="stage" style="gap:22px"><span class="dome d20"></span><span class="dome"></span><span class="dome d40"></span><span class="dome d52"></span><span class="dome d64 bob"></span></div><div class="spec-cap"><b>Sizes</b><span>20 call rows, 26 lists, 40 takeover header, 52 panel header, 64 home (bobs, 2.4s).</span></div></div>
+      <div class="spec"><div class="stage" style="gap:22px"><span class="dome d40"></span><span class="dome d40 att"></span><span class="dome d40 alert"></span></div><div class="spec-cap"><b>Moods in the game</b><span>Calm (blue leads), attentive (honey), alert (pink). Shown by colour only.</span></div></div>
+      <div class="spec"><div class="stage" style="gap:18px"><span class="av thim"><span class="dome d20"></span></span><span class="av s40 thim"><span class="dome"></span></span><div class="tbtn"><span class="dome d34"></span><span class="udot"></span></div></div><div class="spec-cap"><b>On a disc</b><span>In people lists and the cast the dome sits on an Oat disc. The floating call button is 64px with a soft shadow and a Honey unread dot.</span></div></div>
+      <div class="spec wide"><div class="stage" style="justify-content:flex-end;padding:28px"><div class="peek"><div class="peek-body"><span class="peek-name">Thimble</span><span class="peek-text">The meeting's over. Dana asked for an update when you're ready.</span></div><span class="peek-x">×</span></div><div class="tbtn" style="margin-left:14px"><span class="dome d34 att"></span><span class="udot"></span></div></div><div class="spec-cap"><b>Peek</b><span>An unread Thimble message peeks out to the left of the button: Oat card, Moss name, one line with an ellipsis, a pointer toward Thimble, and a quiet close. Tap opens the full chat.</span></div></div>
+    </div>
+  </div>
+
+  <!-- Characters -->
+  <div class="mg-section" id="cast">
+    <p class="mg-kicker">Characters</p>
+    <h2 class="mg-h2">The team and you</h2>
+    <p class="mg-lede">Flat cartoon faces on each person's cast colour, cropped to a circle. They blink every few seconds and their mouths move while they talk. Initials on the cast colour are the fallback.</p>
+    <div class="tm-grid">
+      <div class="tm-card"><div style="display:flex;gap:10px"><span class="av s96" style="background:var(--pink)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Priya"><defs><clipPath id="face-clip-priya-5"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-priya-5)"><rect width="100" height="100" fill="#F3829A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2E6B5B"></path><g class="face-head"><path d="M28 46 Q27 19 50 19 Q73 19 72 46 L75 82 Q50 90 25 82 Z" fill="#2A1A16"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#97583F"></rect><circle cx="31" cy="49" r="4.2" fill="#97583F"></circle><circle cx="69" cy="49" r="4.2" fill="#97583F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#B9785A"></ellipse><g class="face-eyes" style="animation-delay:0.4s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#2A1A16" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#97583F" stroke-width="1.6" stroke-linecap="round"></path><path d="M30 47 Q29 23 50 22 Q71 23 70 47 Q68 33 53 29 L50 34 L47 29 Q32 33 30 47 Z" fill="#2A1A16"></path><circle cx="30.5" cy="56" r="1.8" fill="#E9B949"></circle><circle cx="69.5" cy="56" r="1.8" fill="#E9B949"></circle><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><span class="av s96" style="background:var(--pink)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Priya"><defs><clipPath id="face-clip-priya-6"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-priya-6)"><rect width="100" height="100" fill="#F3829A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2E6B5B"></path><g class="face-head"><path d="M28 46 Q27 19 50 19 Q73 19 72 46 L75 82 Q50 90 25 82 Z" fill="#2A1A16"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#97583F"></rect><circle cx="31" cy="49" r="4.2" fill="#97583F"></circle><circle cx="69" cy="49" r="4.2" fill="#97583F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#B9785A"></ellipse><g class="face-eyes" style="animation-delay:0.4s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#2A1A16" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#97583F" stroke-width="1.6" stroke-linecap="round"></path><path d="M30 47 Q29 23 50 22 Q71 23 70 47 Q68 33 53 29 L50 34 L47 29 Q32 33 30 47 Z" fill="#2A1A16"></path><circle cx="30.5" cy="56" r="1.8" fill="#E9B949"></circle><circle cx="69.5" cy="56" r="1.8" fill="#E9B949"></circle><g><ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22"></ellipse><rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF"></rect><ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84"></ellipse></g></g></g></svg></span></div><p class="mg-swatch-name" style="margin:4px 0 0">Priya</p><p class="tm-desc">Project Manager / Scrum Master<br><code>#F3829A</code> · resting and talking</p></div><div class="tm-card"><div style="display:flex;gap:10px"><span class="av s96" style="background:var(--green)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Marcus"><defs><clipPath id="face-clip-marcus-7"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-marcus-7)"><rect width="100" height="100" fill="#7CC4A4"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#26324A"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#55331F"></rect><circle cx="31" cy="49" r="4.2" fill="#55331F"></circle><circle cx="69" cy="49" r="4.2" fill="#55331F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#6E4532"></ellipse><g class="face-eyes" style="animation-delay:2.1s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#1B1310" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#55331F" stroke-width="1.6" stroke-linecap="round"></path><path d="M31 42 Q31 22 50 22 Q69 22 69 42 Q67 30 50 30 Q33 30 31 42 Z" fill="#1B1310"></path><path d="M31 49 Q31 71 50 71 Q69 71 69 49 Q67 61 60 62 Q55 57 50 57.5 Q45 57 40 62 Q33 61 31 49 Z" fill="#1B1310"></path><g fill="none" stroke="#1F1A17" stroke-width="1.6"><rect x="36" y="42" width="11" height="9" rx="3.5"></rect><rect x="53" y="42" width="11" height="9" rx="3.5"></rect><path d="M47 46 Q50 44.5 53 46"></path></g><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><span class="av s96" style="background:var(--green)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Marcus"><defs><clipPath id="face-clip-marcus-8"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-marcus-8)"><rect width="100" height="100" fill="#7CC4A4"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#26324A"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#55331F"></rect><circle cx="31" cy="49" r="4.2" fill="#55331F"></circle><circle cx="69" cy="49" r="4.2" fill="#55331F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#6E4532"></ellipse><g class="face-eyes" style="animation-delay:2.1s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#1B1310" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#55331F" stroke-width="1.6" stroke-linecap="round"></path><path d="M31 42 Q31 22 50 22 Q69 22 69 42 Q67 30 50 30 Q33 30 31 42 Z" fill="#1B1310"></path><path d="M31 49 Q31 71 50 71 Q69 71 69 49 Q67 61 60 62 Q55 57 50 57.5 Q45 57 40 62 Q33 61 31 49 Z" fill="#1B1310"></path><g fill="none" stroke="#1F1A17" stroke-width="1.6"><rect x="36" y="42" width="11" height="9" rx="3.5"></rect><rect x="53" y="42" width="11" height="9" rx="3.5"></rect><path d="M47 46 Q50 44.5 53 46"></path></g><g><ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22"></ellipse><rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF"></rect><ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84"></ellipse></g></g></g></svg></span></div><p class="mg-swatch-name" style="margin:4px 0 0">Marcus</p><p class="tm-desc">Lead Engineer<br><code>#7CC4A4</code> · resting and talking</p></div><div class="tm-card"><div style="display:flex;gap:10px"><span class="av s96" style="background:var(--orange)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Theo"><defs><clipPath id="face-clip-theo-9"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-theo-9)"><rect width="100" height="100" fill="#E8955A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2D4F7C"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#DCA584"></rect><circle cx="31" cy="49" r="4.2" fill="#DCA584"></circle><circle cx="69" cy="49" r="4.2" fill="#DCA584"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#F1C6A6"></ellipse><g fill="#C9825E" opacity="0.7"><circle cx="39" cy="53" r="0.9"></circle><circle cx="42" cy="54.5" r="0.9"></circle><circle cx="38" cy="56" r="0.9"></circle><circle cx="61" cy="53" r="0.9"></circle><circle cx="58" cy="54.5" r="0.9"></circle><circle cx="62" cy="56" r="0.9"></circle></g><g class="face-eyes" style="animation-delay:3.3s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#9A4724" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#DCA584" stroke-width="1.6" stroke-linecap="round"></path><g fill="#9A4724"><circle cx="35" cy="34" r="7"></circle><circle cx="43" cy="27" r="7.5"></circle><circle cx="52" cy="25" r="7.5"></circle><circle cx="61" cy="28" r="7"></circle><circle cx="67" cy="35" r="6"></circle><circle cx="31" cy="41" r="4.5"></circle><circle cx="69" cy="42" r="4"></circle></g><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><span class="av s96" style="background:var(--orange)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Theo"><defs><clipPath id="face-clip-theo-10"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-theo-10)"><rect width="100" height="100" fill="#E8955A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2D4F7C"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#DCA584"></rect><circle cx="31" cy="49" r="4.2" fill="#DCA584"></circle><circle cx="69" cy="49" r="4.2" fill="#DCA584"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#F1C6A6"></ellipse><g fill="#C9825E" opacity="0.7"><circle cx="39" cy="53" r="0.9"></circle><circle cx="42" cy="54.5" r="0.9"></circle><circle cx="38" cy="56" r="0.9"></circle><circle cx="61" cy="53" r="0.9"></circle><circle cx="58" cy="54.5" r="0.9"></circle><circle cx="62" cy="56" r="0.9"></circle></g><g class="face-eyes" style="animation-delay:3.3s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#9A4724" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#DCA584" stroke-width="1.6" stroke-linecap="round"></path><g fill="#9A4724"><circle cx="35" cy="34" r="7"></circle><circle cx="43" cy="27" r="7.5"></circle><circle cx="52" cy="25" r="7.5"></circle><circle cx="61" cy="28" r="7"></circle><circle cx="67" cy="35" r="6"></circle><circle cx="31" cy="41" r="4.5"></circle><circle cx="69" cy="42" r="4"></circle></g><g><ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22"></ellipse><rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF"></rect><ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84"></ellipse></g></g></g></svg></span></div><p class="mg-swatch-name" style="margin:4px 0 0">Theo</p><p class="tm-desc">Backend Engineer<br><code>#E8955A</code> · resting and talking</p></div><div class="tm-card"><div style="display:flex;gap:10px"><span class="av s96" style="background:var(--honey)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Dana"><defs><clipPath id="face-clip-dana-11"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-dana-11)"><rect width="100" height="100" fill="#E9B949"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#1E463A"></path><g class="face-head"><path d="M27 46 Q27 19 50 19 Q73 19 73 46 L73 66 Q50 70 27 66 Z" fill="#6B2E24"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#D19774"></rect><circle cx="31" cy="49" r="4.2" fill="#D19774"></circle><circle cx="69" cy="49" r="4.2" fill="#D19774"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#E9B694"></ellipse><g class="face-eyes" style="animation-delay:1.2s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#6B2E24" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#D19774" stroke-width="1.6" stroke-linecap="round"></path><path d="M29 48 Q28 21 52 21 Q72 22 71 44 Q62 29 42 33 Q33 37 29 48 Z" fill="#6B2E24"></path><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><span class="av s96" style="background:var(--honey)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Dana"><defs><clipPath id="face-clip-dana-12"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-dana-12)"><rect width="100" height="100" fill="#E9B949"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#1E463A"></path><g class="face-head"><path d="M27 46 Q27 19 50 19 Q73 19 73 46 L73 66 Q50 70 27 66 Z" fill="#6B2E24"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#D19774"></rect><circle cx="31" cy="49" r="4.2" fill="#D19774"></circle><circle cx="69" cy="49" r="4.2" fill="#D19774"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#E9B694"></ellipse><g class="face-eyes" style="animation-delay:1.2s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#6B2E24" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#D19774" stroke-width="1.6" stroke-linecap="round"></path><path d="M29 48 Q28 21 52 21 Q72 22 71 44 Q62 29 42 33 Q33 37 29 48 Z" fill="#6B2E24"></path><g><ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22"></ellipse><rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF"></rect><ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84"></ellipse></g></g></g></svg></span></div><p class="mg-swatch-name" style="margin:4px 0 0">Dana Kwon</p><p class="tm-desc">Product Lead<br><code>#E9B949</code> · resting and talking</p></div>
+    </div>
+    <h3 class="mg-h3">Your face</h3>
+    <p class="mg-lede">Picked in the waiting room: a plain silhouette by default, or woman, man or non-binary in four skin tones. You sit on an Oat chip.</p>
+    <div class="mg-row" style="gap:16px"><div class="tm-card" style="flex:0 0 150px"><span class="av s96" style="background:var(--oat)"><svg class="face" viewBox="0 0 100 100" role="img" aria-label="You"><circle cx="50" cy="44" r="17" fill="#8FA89E"/><path d="M18 100 Q20 70 50 68 Q80 70 82 100 Z" fill="#8FA89E"/></svg></span><p class="tm-desc">Silhouette (default)</p></div><div class="tm-card" style="flex:0 0 150px"><span class="av s96" style="background:var(--oat)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="You"><defs><clipPath id="face-clip_R_0_-1"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip_R_0_-1)"><rect width="100" height="100" fill="#F6F1E7"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#C0544B"></path><g class="face-head"><circle cx="50" cy="18" r="9" fill="#7A4A26"></circle><path d="M29 48 Q28 22 50 22 Q72 22 71 48 L71 58 Q68 60 67 56 L33 56 Q32 60 29 58 Z" fill="#7A4A26"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#DDAB8B"></rect><circle cx="31" cy="49" r="4.2" fill="#DDAB8B"></circle><circle cx="69" cy="49" r="4.2" fill="#DDAB8B"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#F4D0B4"></ellipse><g class="face-eyes" style="animation-delay:0.8s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#7A4A26" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#DDAB8B" stroke-width="1.6" stroke-linecap="round"></path><path d="M30 46 Q29 24 50 24 Q71 24 70 46 Q66 33 56 31 Q46 30 40 34 Q33 38 30 46 Z" fill="#7A4A26"></path><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><p class="tm-desc">Woman · skin 1</p></div><div class="tm-card" style="flex:0 0 150px"><span class="av s96" style="background:var(--oat)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="You"><defs><clipPath id="face-clip_R_0_-2"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip_R_0_-2)"><rect width="100" height="100" fill="#F6F1E7"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#C0544B"></path><g class="face-head"><circle cx="50" cy="18" r="9" fill="#3A2418"></circle><path d="M29 48 Q28 22 50 22 Q72 22 71 48 L71 58 Q68 60 67 56 L33 56 Q32 60 29 58 Z" fill="#3A2418"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#BC825C"></rect><circle cx="31" cy="49" r="4.2" fill="#BC825C"></circle><circle cx="69" cy="49" r="4.2" fill="#BC825C"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#D8A07A"></ellipse><g class="face-eyes" style="animation-delay:0.8s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#3A2418" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#BC825C" stroke-width="1.6" stroke-linecap="round"></path><path d="M30 46 Q29 24 50 24 Q71 24 70 46 Q66 33 56 31 Q46 30 40 34 Q33 38 30 46 Z" fill="#3A2418"></path><g><ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22"></ellipse><rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF"></rect><ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84"></ellipse></g></g></g></svg></span><p class="tm-desc">Man · skin 2</p></div><div class="tm-card" style="flex:0 0 150px"><span class="av s96" style="background:var(--oat)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="You"><defs><clipPath id="face-clip_R_0_-3"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip_R_0_-3)"><rect width="100" height="100" fill="#F6F1E7"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#3E5C8A"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#BC825C"></rect><circle cx="31" cy="49" r="4.2" fill="#BC825C"></circle><circle cx="69" cy="49" r="4.2" fill="#BC825C"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#D8A07A"></ellipse><g class="face-eyes" style="animation-delay:2.6s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#3A2418" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#BC825C" stroke-width="1.6" stroke-linecap="round"></path><path d="M31 43 Q30 23 49 22 Q60 21 66 27 Q70 32 69 43 Q67 34 62 32 Q55 29 44 31 L42 28 Q35 31 31 43 Z" fill="#3A2418"></path><g><ellipse cx="50" cy="61" rx="4.6" ry="2.4" fill="#5B1F22"></ellipse><path d="M46 61.6 Q50 63.4 54 61.6" fill="#E07A84"></path></g></g></g></svg></span><p class="tm-desc">Non-binary · skin 3</p></div></div>
+    <h3 class="mg-h3">Avatar patterns</h3>
+    <div class="spec-grid">
+      <div class="spec"><div class="stage stage-ring"><div style="display:flex;flex-direction:column;align-items:center"><span class="av stagering" style="background:var(--pink)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Priya"><defs><clipPath id="face-clip-priya-13"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-priya-13)"><rect width="100" height="100" fill="#F3829A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2E6B5B"></path><g class="face-head"><path d="M28 46 Q27 19 50 19 Q73 19 72 46 L75 82 Q50 90 25 82 Z" fill="#2A1A16"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#97583F"></rect><circle cx="31" cy="49" r="4.2" fill="#97583F"></circle><circle cx="69" cy="49" r="4.2" fill="#97583F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#B9785A"></ellipse><g class="face-eyes" style="animation-delay:0.4s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#2A1A16" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#97583F" stroke-width="1.6" stroke-linecap="round"></path><path d="M30 47 Q29 23 50 22 Q71 23 70 47 Q68 33 53 29 L50 34 L47 29 Q32 33 30 47 Z" fill="#2A1A16"></path><circle cx="30.5" cy="56" r="1.8" fill="#E9B949"></circle><circle cx="69.5" cy="56" r="1.8" fill="#E9B949"></circle><g><ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22"></ellipse><rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF"></rect><ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84"></ellipse></g></g></g></svg></span><span class="sp-name">Priya</span><span class="sp-role">Project Manager / Scrum Master</span></div></div><div class="spec-cap"><b>Speaker on stage</b><span>Up to 160px, a 5px Raised gap then a 4px Honey ring. Name 18/800, role 13 at 60%.</span></div></div>
+      <div class="spec"><div class="stage deep" style="gap:16px"><span class="av s40" style="background:var(--green)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Marcus"><defs><clipPath id="face-clip-marcus-14"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-marcus-14)"><rect width="100" height="100" fill="#7CC4A4"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#26324A"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#55331F"></rect><circle cx="31" cy="49" r="4.2" fill="#55331F"></circle><circle cx="69" cy="49" r="4.2" fill="#55331F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#6E4532"></ellipse><g class="face-eyes" style="animation-delay:2.1s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#1B1310" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#55331F" stroke-width="1.6" stroke-linecap="round"></path><path d="M31 42 Q31 22 50 22 Q69 22 69 42 Q67 30 50 30 Q33 30 31 42 Z" fill="#1B1310"></path><path d="M31 49 Q31 71 50 71 Q69 71 69 49 Q67 61 60 62 Q55 57 50 57.5 Q45 57 40 62 Q33 61 31 49 Z" fill="#1B1310"></path><g fill="none" stroke="#1F1A17" stroke-width="1.6"><rect x="36" y="42" width="11" height="9" rx="3.5"></rect><rect x="53" y="42" width="11" height="9" rx="3.5"></rect><path d="M47 46 Q50 44.5 53 46"></path></g><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><span class="av s40 speaking" style="background:var(--orange)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Theo"><defs><clipPath id="face-clip-theo-15"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-theo-15)"><rect width="100" height="100" fill="#E8955A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2D4F7C"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#DCA584"></rect><circle cx="31" cy="49" r="4.2" fill="#DCA584"></circle><circle cx="69" cy="49" r="4.2" fill="#DCA584"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#F1C6A6"></ellipse><g fill="#C9825E" opacity="0.7"><circle cx="39" cy="53" r="0.9"></circle><circle cx="42" cy="54.5" r="0.9"></circle><circle cx="38" cy="56" r="0.9"></circle><circle cx="61" cy="53" r="0.9"></circle><circle cx="58" cy="54.5" r="0.9"></circle><circle cx="62" cy="56" r="0.9"></circle></g><g class="face-eyes" style="animation-delay:3.3s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#9A4724" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#DCA584" stroke-width="1.6" stroke-linecap="round"></path><g fill="#9A4724"><circle cx="35" cy="34" r="7"></circle><circle cx="43" cy="27" r="7.5"></circle><circle cx="52" cy="25" r="7.5"></circle><circle cx="61" cy="28" r="7"></circle><circle cx="67" cy="35" r="6"></circle><circle cx="31" cy="41" r="4.5"></circle><circle cx="69" cy="42" r="4"></circle></g><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><span class="av" style="background:var(--honey)">D</span><span class="av s26" style="background:var(--green)">M</span></div><div class="spec-cap"><b>Speaking ring and sizes</b><span>40 cast cards, 32 lists, 26 small. The speaker gets a 2px Deep gap and a 2px Honey ring.</span></div></div>
+      <div class="spec"><div class="stage" style="flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:10px"><div class="stack"><span class="av" style="background:var(--honey)">D</span><span class="av" style="background:var(--pink)">P</span><span class="av" style="background:var(--green)">M</span><span class="av" style="background:var(--orange)">T</span><span class="av thim"><span class="dome d20"></span></span></div><span style="font-size:13px;color:rgba(246,241,231,.85)">Dana, Priya, Marcus and Theo are in the call</span></div></div><div class="spec-cap"><b>Who's here stack</b><span>28px avatars overlapping by 8px, each with a 2px Evergreen border. Thimble last.</span></div></div>
+    </div>
+  </div>
+
+  <!-- Shape -->
+  <div class="mg-section" id="shape">
+    <p class="mg-kicker">Design elements</p>
+    <h2 class="mg-h2">Shape, radius and elevation</h2>
+    <div class="mg-row">
+      <div class="mg-col">
+        <p class="mg-mini-label">Corner radius</p>
+        <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+          <div class="mg-radius-box" style="border-radius:6px">6 badge</div>
+          <div class="mg-radius-box" style="border-radius:10px">10 Leave</div>
+          <div class="mg-radius-box" style="border-radius:14px">14 bubble</div>
+          <div class="mg-radius-box" style="border-radius:16px">16 panel</div>
+          <div class="mg-radius-box" style="border-radius:999px">pill</div>
+          <div class="mg-radius-box" style="border-radius:14px 14px 14px 2px">tail</div>
+        </div>
+        <p style="font-size:12px;opacity:.65;margin-top:10px">Anything you press is a pill or a circle. Bubbles keep one sharp corner pointing at the speaker.</p>
+      </div>
+      <div class="mg-col">
+        <p class="mg-mini-label">Two kinds of depth</p>
+        <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:6px 0 10px">
+          <span class="btn btn-end" style="pointer-events:none">Pressable</span>
+          <span style="width:64px;height:64px;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35)"></span>
+        </div>
+        <p style="font-size:12px;opacity:.65;margin-top:6px">Pressable things sit on a solid darker edge, like toy buttons. Things that float over the call (Thimble's button, the peek, the DM dock) get a soft black shadow.</p>
+      </div>
+    </div>
+    <h3 class="mg-h3">Rings and room light</h3>
+    <div class="spec-grid">
+      <div class="spec"><div class="stage" style="gap:26px"><button class="btn btn-sm" style="outline:3px solid var(--honey);outline-offset:4px">Focus</button><span class="av s40 speaking" style="background:var(--pink)">P</span></div><div class="spec-cap"><b>Focus and speaking</b><span>Honey always: a 3px outline 4px out on buttons, a ring on avatars.</span></div></div>
+      <div class="spec"><div class="stage deep" style="gap:10px;padding:14px"><div class="cstage small" style="flex:1"><span class="waiting">Neutral</span></div><div class="cstage small calm" style="flex:1"><span class="waiting">Calm</span></div><div class="cstage small tense" style="flex:1"><span class="waiting">Tense</span></div></div><div class="spec-cap"><b>Room mood</b><span>The stage light shifts over 900ms: a cool blue edge when the team relaxes, a faint red edge when it gets tense.</span></div></div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="mg-section" id="buttons">
+    <p class="mg-kicker">Design elements</p>
+    <h2 class="mg-h2">Buttons and controls</h2>
+    <div class="spec-grid">
+      <div class="spec wide"><div class="stage" style="padding:34px"><button class="btn btn-start pulse">Start game</button><button class="btn btn-end">Play again</button></div><div class="spec-cap"><b>Primary</b><span>Pink pill, Evergreen 800 text, solid Pink-edge below. Hover lifts 2px, press drops 4px. One per screen. Try it.</span></div></div>
+      <div class="spec"><div class="stage oat"><button class="btn btn-sm">Send to the call</button></div><div class="spec-cap"><b>Small pink</b><span>Inside Thimble's panel: send Thimble's words to the room.</span></div></div>
+      <div class="spec"><div class="stage"><button class="btn btn-sm x">Speak to the room</button></div><div class="spec-cap"><b>Small pink on Evergreen</b><span>Under Thimble's takeover, to rejoin the conversation.</span></div></div>
+      <div class="spec"><div class="stage oat"><button class="btn btn-ask">Ask</button><button class="btn btn-ink">Send</button></div><div class="spec-cap"><b>Thimble's composer</b><span>Ask is Idle blue so a private thought never looks like a message to the room.</span></div></div>
+      <div class="spec"><div class="stage deep"><button class="btn btn-send">Send</button><button class="btn btn-send" disabled>Send</button></div><div class="spec-cap"><b>Room composer</b><span>Oat pill on Deep; fades to 20% when empty.</span></div></div>
+      <div class="spec"><div class="stage"><button class="btn btn-leave"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6"/><path d="M2 2l20 20"/></svg>Leave</button><button class="btn btn-leave" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6"/><path d="M2 2l20 20"/></svg>Leave</button></div><div class="spec-cap"><b>Leave</b><span>Danger, radius 10, the only square-ish button. Dims to 45% once the meeting is over.</span></div></div>
+      <div class="spec"><div class="stage" style="background:var(--raised)"><button class="btn btn-ring" aria-label="Mic off"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5"/><path d="M12 19v3"/></svg></button><button class="btn btn-ring" aria-label="Voices off"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg></button></div><div class="spec-cap"><b>Preview toggles</b><span>Outline circles on the waiting room camera preview.</span></div></div>
+      <div class="spec"><div class="stage deep"><button class="btn btn-head" aria-label="Minimise"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button><button class="btn btn-head" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button><span class="pact" style="background:rgba(246,241,231,.08)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span></div><div class="spec-cap"><b>Small icon buttons</b><span>28 to 32px, radius 8, a fill only on hover. Minimise, close, message a person.</span></div></div>
+      <div class="spec wide"><div class="stage col" style="gap:12px">
+        <div class="cbar"><div class="ctitle"><strong>Team Sync: Q4 Roadmap Review</strong><span>Agenda: get the roadmap sprint back on track</span></div><span class="timer">1:35</span>
+          <button class="btn barbtn on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11.5V6a1.5 1.5 0 0 1 3 0v8M8 11.5 6.5 10a1.6 1.6 0 0 0-2.3 2.2L8 17a5 5 0 0 0 4 2h2a5 5 0 0 0 5-5v-3"/></svg>Raise</button>
+          <button class="btn barbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>Voices</button>
+          <button class="btn barbtn hover"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5"/><path d="M12 19v3"/></svg>Mic</button>
+          <button class="btn btn-leave"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 12.5c1.8-4 4.8-6 8-6s6.2 2 8 6"/><path d="M2 2l20 20"/></svg>Leave</button></div>
+        <div class="tabs" style="max-width:340px;align-self:flex-end">
+          <button class="btn barbtn active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>People<span class="dot"></span></button>
+          <button class="btn barbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chat<span class="dot"></span></button>
+          <button class="btn barbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Transcript</button>
+        </div>
+      </div><div class="spec-cap"><b>Call bar and panel tabs</b><span>Icon over a 10.5px label at 60% Oat; on (Raise) goes full Oat, hover gets a 6% fill. The active tab has a 3px Pink underline, unread tabs a Honey dot. Feather-style 2px stroke icons throughout.</span></div></div>
+    </div>
+  </div>
+
+  <!-- Labels -->
+  <div class="mg-section" id="labels">
+    <p class="mg-kicker">Design elements</p>
+    <h2 class="mg-h2">Badges, labels and notices</h2>
+    <div class="spec-grid">
+      <div class="spec"><div class="stage" style="gap:20px"><span class="badge-end">You left the meeting</span><span class="badge-end">Game complete</span></div><div class="spec-cap"><b>Badges</b><span>Honey with Evergreen caps, flat, above an end card title. Only for status, never in the logo.</span></div></div>
+      <div class="spec"><div class="stage col" style="gap:12px;align-items:flex-start"><span class="lbl-level">Level 1 · Your first meeting</span><span class="lbl-ready">Ready to join?</span><span class="lbl-panel">Your mission</span><span class="lbl-group">In this meeting (6)</span></div><div class="spec-cap"><b>Caps labels on Evergreen</b><span>Blue for the level, Honey for prompts and panel labels, Oat 42% for list groups.</span></div></div>
+      <div class="spec"><div class="stage col oat" style="gap:12px;align-items:flex-start"><span class="lbl-ink">Suggested intro</span><span style="font-size:12px;color:rgba(23,55,46,.6)">Only you can see this</span></div><div class="spec-cap"><b>Labels on Oat</b><span>Evergreen at 60%, kept to bold caps or 12px helper text.</span></div></div>
+      <div class="spec"><div class="stage deep col" style="gap:12px"><div class="private">Private. Only you and Dana see this.</div><div style="display:flex;align-items:center;gap:10px;font-size:13px"><span class="udot"></span>Unread</div></div><div class="spec-cap"><b>Private notice and unread dot</b><span>Honey at 10% with Honey text marks a private space. An 8px Honey dot marks anything unread.</span></div></div>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="mg-section" id="chat">
+    <p class="mg-kicker">Patterns</p>
+    <h2 class="mg-h2">Chat and messages</h2>
+    <p class="mg-lede">Two kinds of conversation, told apart by surface. Thimble's private chat is Oat paper, like a note passed to you. Conversations with the team are Evergreen.</p>
+    <div class="spec-grid">
+      <div class="spec"><div class="stage" style="padding:20px"><div class="tpanel">
+        <div class="tpanel-head"><span class="dome"></span>Thimble<span class="btn-head light">×</span></div>
+        <div class="tmsgs">
+          <div class="tmsg thimble">It's your turn to introduce yourself. Here's an intro you could use.</div>
+          <div class="suggest"><span class="lbl-ink">Suggested intro</span><p>Hi everyone, I'm the new project lead. Today I'm mostly here to listen and get a feel for the roadmap.</p><button class="btn btn-sm">Send to the call</button></div>
+          <div class="tmsg you">What do I say when it goes quiet?</div>
+          <div class="tmsg thimble typing"><span></span><span></span><span></span></div>
+        </div>
+        <div class="composer"><input placeholder="Ask Thimble..." aria-label="Ask Thimble"><button class="btn btn-ask">Ask</button></div>
+      </div></div><div class="spec-cap"><b>Thimble's panel</b><span>Oat, radius 16. Thimble's bubbles are Honey at 30% with a tail bottom left; yours are Pink with a tail bottom right. Typing is three dots rising in turn. Suggestions are white cards with one pink action.</span></div></div>
+      <div class="spec"><div class="stage" style="padding:20px"><div class="dpanel">
+        <div class="dpanel-head"><span class="av s26" style="background:var(--honey)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Dana"><defs><clipPath id="face-clip-dana-16"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-dana-16)"><rect width="100" height="100" fill="#E9B949"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#1E463A"></path><g class="face-head"><path d="M27 46 Q27 19 50 19 Q73 19 73 46 L73 66 Q50 70 27 66 Z" fill="#6B2E24"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#D19774"></rect><circle cx="31" cy="49" r="4.2" fill="#D19774"></circle><circle cx="69" cy="49" r="4.2" fill="#D19774"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#E9B694"></ellipse><g class="face-eyes" style="animation-delay:1.2s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#6B2E24" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#D19774" stroke-width="1.6" stroke-linecap="round"></path><path d="M29 48 Q28 21 52 21 Q72 22 71 44 Q62 29 42 33 Q33 37 29 48 Z" fill="#6B2E24"></path><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span>Dana Kwon<span class="acts"><span class="btn-head" style="background:none">–</span><span class="btn-head" style="background:none">×</span></span></div>
+        <div class="dpanel-body">
+          <div class="private" style="margin-bottom:14px">Private. Only you and Dana see this.</div>
+          <div class="line"><span class="av s26" style="background:var(--honey)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Dana"><defs><clipPath id="face-clip-dana-17"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-dana-17)"><rect width="100" height="100" fill="#E9B949"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#1E463A"></path><g class="face-head"><path d="M27 46 Q27 19 50 19 Q73 19 73 46 L73 66 Q50 70 27 66 Z" fill="#6B2E24"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#D19774"></rect><circle cx="31" cy="49" r="4.2" fill="#D19774"></circle><circle cx="69" cy="49" r="4.2" fill="#D19774"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#E9B694"></ellipse><g class="face-eyes" style="animation-delay:1.2s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#6B2E24" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#D19774" stroke-width="1.6" stroke-linecap="round"></path><path d="M29 48 Q28 21 52 21 Q72 22 71 44 Q62 29 42 33 Q33 37 29 48 Z" fill="#6B2E24"></path><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><div class="bubble"><small class="dana">Dana</small>hey, sorry to drop off. that's the tension I wanted you to see.</div></div>
+          <div class="line"><span class="av s26" style="background:var(--oat)">Y</span><div class="bubble"><small class="you">You</small>We landed it. Points stay relative, and Priya gets a range by Thursday.</div></div>
+          <div class="line"><span class="av s26" style="background:var(--honey)">D</span><div class="bubble"><small class="dana">Dana</small>nicely done!</div></div>
+        </div>
+        <div class="composer dark"><input class="focus" placeholder="Tell Dana how it went" aria-label="Message Dana"><button class="btn btn-send" disabled>Send</button></div>
+      </div></div><div class="spec-cap"><b>Private thread and transcript</b><span>Deep panel, Raised bubbles with a tail top left, a small coloured name (Honey for Dana, Pink for you). The focused input gets a Honey border.</span></div></div>
+      <div class="spec"><div class="stage col" style="gap:10px"><div class="cbubble">Morning! Coffee first, then the roadmap?</div><div class="cbubble user" style="align-self:flex-end">Sounds good.</div><div class="cbubble typing light"><span></span><span></span><span></span></div></div><div class="spec-cap"><b>Team chat bubbles</b><span>Raised with Oat text for others, Pink with Evergreen for you, 14px.</span></div></div>
+      <div class="spec"><div class="stage deep col" style="gap:10px;align-items:stretch">
+        <div class="prow" style="padding:0"><span class="av" style="background:var(--honey)">D</span><div class="pmain"><strong>Dana Kwon</strong><span>Product Lead · sent you a message</span></div></div>
+        <div class="inline-msg" style="margin-left:42px"><span style="flex:1">hey, sorry to drop off. that's the tension I wanted you to see.</span><b>Open</b></div>
+        <div class="dock"><span class="av" style="background:var(--honey)">D</span><div><strong>Dana Kwon</strong><span>you're the project lead now, so I need you to step in</span></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 15 12 9 18 15"/></svg></div>
+      </div><div class="spec-cap"><b>Incoming message and dock</b><span>A message appears under the sender's row with a Honey border while unread. A minimised thread docks under the list as a floating card.</span></div></div>
+    </div>
+  </div>
+
+  <!-- Call -->
+  <div class="mg-section" id="call">
+    <p class="mg-kicker">Patterns</p>
+    <h2 class="mg-h2">The call</h2>
+    <div class="spec-grid">
+      <div class="spec wide"><div class="stage deep" style="padding:18px"><div class="cstage">
+        <span class="av stagering" style="background:var(--pink)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Priya"><defs><clipPath id="face-clip-priya-18"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-priya-18)"><rect width="100" height="100" fill="#F3829A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2E6B5B"></path><g class="face-head"><path d="M28 46 Q27 19 50 19 Q73 19 72 46 L75 82 Q50 90 25 82 Z" fill="#2A1A16"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#97583F"></rect><circle cx="31" cy="49" r="4.2" fill="#97583F"></circle><circle cx="69" cy="49" r="4.2" fill="#97583F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#B9785A"></ellipse><g class="face-eyes" style="animation-delay:0.4s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#2A1A16" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#97583F" stroke-width="1.6" stroke-linecap="round"></path><path d="M30 47 Q29 23 50 22 Q71 23 70 47 Q68 33 53 29 L50 34 L47 29 Q32 33 30 47 Z" fill="#2A1A16"></path><circle cx="30.5" cy="56" r="1.8" fill="#E9B949"></circle><circle cx="69.5" cy="56" r="1.8" fill="#E9B949"></circle><g><ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22"></ellipse><rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF"></rect><ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84"></ellipse></g></g></g></svg></span><span class="sp-name">Priya</span><span class="sp-role">Project Manager / Scrum Master</span>
+        <p class="caption"><span class="who">Priya</span><span>Okay, it looks like everyone's here. We've got someone new today, so let's do quick intros first.</span></p>
+        <div class="tbtn" style="position:absolute;right:18px;bottom:18px;width:56px;height:56px"><span class="dome d34"></span></div>
+      </div></div><div class="spec-cap"><b>Stage with a speaker and captions</b><span>Raised stage, radius 16. The speaker sits centred; captions are white Roboto on a dark strip that hugs each line, with the name in Honey, at most three lines. Thimble floats in the bottom-right corner.</span></div></div>
+      <div class="spec"><div class="stage deep col" style="padding:14px">
+        <span class="lbl-group" style="margin:4px 6px">In this meeting (6)</span>
+        <div class="prow"><span class="av" style="background:var(--oat)">Y</span><div class="pmain"><strong>You</strong><span>Mic off</span></div></div>
+        <div class="prow"><span class="av thim"><span class="dome d20"></span></span><div class="pmain"><strong>Thimble</strong><span>AI meeting assistant · only you can see it</span></div></div>
+        <div class="prow hover"><span class="av speaking" style="background:var(--orange)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Theo"><defs><clipPath id="face-clip-theo-19"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-theo-19)"><rect width="100" height="100" fill="#E8955A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2D4F7C"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#DCA584"></rect><circle cx="31" cy="49" r="4.2" fill="#DCA584"></circle><circle cx="69" cy="49" r="4.2" fill="#DCA584"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#F1C6A6"></ellipse><g fill="#C9825E" opacity="0.7"><circle cx="39" cy="53" r="0.9"></circle><circle cx="42" cy="54.5" r="0.9"></circle><circle cx="38" cy="56" r="0.9"></circle><circle cx="61" cy="53" r="0.9"></circle><circle cx="58" cy="54.5" r="0.9"></circle><circle cx="62" cy="56" r="0.9"></circle></g><g class="face-eyes" style="animation-delay:3.3s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#9A4724" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#DCA584" stroke-width="1.6" stroke-linecap="round"></path><g fill="#9A4724"><circle cx="35" cy="34" r="7"></circle><circle cx="43" cy="27" r="7.5"></circle><circle cx="52" cy="25" r="7.5"></circle><circle cx="61" cy="28" r="7"></circle><circle cx="67" cy="35" r="6"></circle><circle cx="31" cy="41" r="4.5"></circle><circle cx="69" cy="42" r="4"></circle></g><g><ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22"></ellipse><rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF"></rect><ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84"></ellipse></g></g></g></svg></span><div class="pmain"><strong>Theo</strong><span>Backend Engineer · speaking</span></div><span class="pact"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F6F1E7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span></div>
+        <span class="lbl-group" style="margin:10px 6px 4px">Left the meeting</span>
+        <div class="prow gone"><span class="av" style="background:var(--honey)">D</span><div class="pmain"><strong>Dana Kwon</strong><span>Product Lead</span></div></div>
+      </div><div class="spec-cap"><b>People list</b><span>32px avatar, 13/700 name, 11.5px meta at 60%. Hover is a 5% fill. Thimble's row always says only you can see it. People who left drop to 60%.</span></div></div>
+      <div class="spec"><div class="stage deep" style="padding:14px"><div class="cstage" style="min-height:260px;padding:24px"><div class="endcard"><span class="badge-end">Game complete</span><h3>The team found a way forward</h3><p>You stepped in when the room went quiet, the team landed on a plan, and Dana's up to date.</p><button class="btn btn-end">Play again</button></div></div></div><div class="spec-cap"><b>End card</b><span>Centred on the stage: Honey status badge, 24/800 title, 14px text at 75%, one Pink button.</span></div></div>
+      <div class="spec"><div class="stage deep col" style="padding:14px;gap:10px"><div class="cstage small"><span class="waiting">Waiting for someone to speak...</span></div><div class="cstage small"><span class="waiting">Dana left the meeting.</span></div></div><div class="spec-cap"><b>Quiet stage</b><span>When nobody speaks, one line of 14px text at 60% sits in the middle of the stage.</span></div></div>
+      <div class="spec"><div class="stage deep" style="padding:14px"><div class="takeover">
+        <div class="tk-head"><span class="dome d40 att"></span><div><strong>Thimble</strong><span>Only you can see this</span></div><span class="btn-head light">×</span></div>
+        <div class="tmsgs" style="padding:16px 20px"><div class="tmsg thimble" style="font-size:15px">While Marcus and Theo talk about that feature, let's talk about how this meeting is going.</div><div class="tmsg thimble" style="font-size:15px">What do you think is going on?</div></div>
+        <div class="tk-call"><p><strong>Theo:</strong> Yeah, I saw. And it's the primary key on the export table.</p><button class="btn btn-sm x">Speak to the room</button></div>
+      </div></div><div class="spec-cap"><b>Thimble takeover</b><span>Thimble's Oat chat fills the stage while the call carries on as one live line along the bottom, with a way back in.</span></div></div>
+      <div class="spec"><div class="stage" style="padding:20px;flex-direction:column;align-items:stretch;gap:12px">
+        <div style="position:relative;aspect-ratio:16/10;background:var(--raised);border:2px solid rgba(246,241,231,.1);border-radius:18px;display:flex;align-items:center;justify-content:center;padding-bottom:40px"><span class="av s64" style="background:var(--oat)"><svg class="face" viewBox="0 0 100 100" role="img" aria-label="You"><circle cx="50" cy="44" r="17" fill="#8FA89E"/><path d="M18 100 Q20 70 50 68 Q80 70 82 100 Z" fill="#8FA89E"/></svg></span><div style="position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:12px"><span class="btn btn-ring" style="width:34px;height:34px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M19 10v2a7 7 0 0 1-11.3 5.5"/></svg></span></div></div>
+        <span class="lbl-ready">Ready to join?</span>
+        <strong style="font-size:22px;font-weight:800;letter-spacing:-.01em">Team Sync: Q4 Roadmap Review</strong>
+        <span style="font-size:13px;color:rgba(246,241,231,.65)">Agenda: get the roadmap sprint back on track</span>
+        <button class="btn btn-start" style="width:100%;font-size:15px;padding:13px">Join meeting</button>
+      </div><div class="spec-cap"><b>Waiting room</b><span>Camera preview on Raised with the player's face, Honey prompt, meeting title, muted agenda and a full-width Pink Join button.</span></div></div>
+    </div>
+  </div>
+
+  <!-- Home -->
+  <div class="mg-section" id="home">
+    <p class="mg-kicker">Patterns</p>
+    <h2 class="mg-h2">Home screen</h2>
+    <div class="spec"><div class="stage col" style="padding:36px;gap:14px;align-items:flex-start">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span class="lockup sm"><span class="lk-top">Game with</span><img src="logo/thimble-wordmark-white.svg" alt="thimble" style="height:30px;width:auto"></span></div>
+      <div style="display:flex;align-items:center;gap:18px"><span class="dome d64 bob"></span><div><span class="lbl-level">Level 1 · Your first meeting</span><h3 class="home-title">Get your new team through a tense meeting</h3></div></div>
+      <p class="home-lede">You're the new project lead. The team can't agree on whether story points mean days, your manager drops off the call, and the room goes quiet.</p>
+      <div class="hpanel"><span class="lbl-panel">Your mission</span><ul class="obj"><li class="done">Introduce yourself to the team</li><li>Step in when the room goes quiet</li><li>Help the team agree on a way forward</li><li>Tell Dana how it went</li></ul></div>
+      <div class="hpanel"><span class="lbl-panel">The team</span><div class="cast">
+        <div class="ccard"><span class="av s40" style="background:var(--pink)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Priya"><defs><clipPath id="face-clip-priya-20"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-priya-20)"><rect width="100" height="100" fill="#F3829A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2E6B5B"></path><g class="face-head"><path d="M28 46 Q27 19 50 19 Q73 19 72 46 L75 82 Q50 90 25 82 Z" fill="#2A1A16"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#97583F"></rect><circle cx="31" cy="49" r="4.2" fill="#97583F"></circle><circle cx="69" cy="49" r="4.2" fill="#97583F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#B9785A"></ellipse><g class="face-eyes" style="animation-delay:0.4s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#2A1A16" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#97583F" stroke-width="1.6" stroke-linecap="round"></path><path d="M30 47 Q29 23 50 22 Q71 23 70 47 Q68 33 53 29 L50 34 L47 29 Q32 33 30 47 Z" fill="#2A1A16"></path><circle cx="30.5" cy="56" r="1.8" fill="#E9B949"></circle><circle cx="69.5" cy="56" r="1.8" fill="#E9B949"></circle><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><strong>Priya</strong><span>Project Manager</span></div>
+        <div class="ccard"><span class="av s40" style="background:var(--green)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Marcus"><defs><clipPath id="face-clip-marcus-21"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-marcus-21)"><rect width="100" height="100" fill="#7CC4A4"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#26324A"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#55331F"></rect><circle cx="31" cy="49" r="4.2" fill="#55331F"></circle><circle cx="69" cy="49" r="4.2" fill="#55331F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#6E4532"></ellipse><g class="face-eyes" style="animation-delay:2.1s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#1B1310" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#55331F" stroke-width="1.6" stroke-linecap="round"></path><path d="M31 42 Q31 22 50 22 Q69 22 69 42 Q67 30 50 30 Q33 30 31 42 Z" fill="#1B1310"></path><path d="M31 49 Q31 71 50 71 Q69 71 69 49 Q67 61 60 62 Q55 57 50 57.5 Q45 57 40 62 Q33 61 31 49 Z" fill="#1B1310"></path><g fill="none" stroke="#1F1A17" stroke-width="1.6"><rect x="36" y="42" width="11" height="9" rx="3.5"></rect><rect x="53" y="42" width="11" height="9" rx="3.5"></rect><path d="M47 46 Q50 44.5 53 46"></path></g><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><strong>Marcus</strong><span>Lead Engineer</span></div>
+        <div class="ccard"><span class="av s40" style="background:var(--orange)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Theo"><defs><clipPath id="face-clip-theo-22"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-theo-22)"><rect width="100" height="100" fill="#E8955A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2D4F7C"></path><g class="face-head"><rect x="44" y="62" width="12" height="14" rx="5" fill="#DCA584"></rect><circle cx="31" cy="49" r="4.2" fill="#DCA584"></circle><circle cx="69" cy="49" r="4.2" fill="#DCA584"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#F1C6A6"></ellipse><g fill="#C9825E" opacity="0.7"><circle cx="39" cy="53" r="0.9"></circle><circle cx="42" cy="54.5" r="0.9"></circle><circle cx="38" cy="56" r="0.9"></circle><circle cx="61" cy="53" r="0.9"></circle><circle cx="58" cy="54.5" r="0.9"></circle><circle cx="62" cy="56" r="0.9"></circle></g><g class="face-eyes" style="animation-delay:3.3s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#9A4724" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#DCA584" stroke-width="1.6" stroke-linecap="round"></path><g fill="#9A4724"><circle cx="35" cy="34" r="7"></circle><circle cx="43" cy="27" r="7.5"></circle><circle cx="52" cy="25" r="7.5"></circle><circle cx="61" cy="28" r="7"></circle><circle cx="67" cy="35" r="6"></circle><circle cx="31" cy="41" r="4.5"></circle><circle cx="69" cy="42" r="4"></circle></g><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><strong>Theo</strong><span>Backend Engineer</span></div>
+        <div class="ccard"><span class="av s40" style="background:var(--honey)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Dana"><defs><clipPath id="face-clip-dana-23"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-dana-23)"><rect width="100" height="100" fill="#E9B949"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#1E463A"></path><g class="face-head"><path d="M27 46 Q27 19 50 19 Q73 19 73 46 L73 66 Q50 70 27 66 Z" fill="#6B2E24"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#D19774"></rect><circle cx="31" cy="49" r="4.2" fill="#D19774"></circle><circle cx="69" cy="49" r="4.2" fill="#D19774"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#E9B694"></ellipse><g class="face-eyes" style="animation-delay:1.2s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#6B2E24" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#D19774" stroke-width="1.6" stroke-linecap="round"></path><path d="M29 48 Q28 21 52 21 Q72 22 71 44 Q62 29 42 33 Q33 37 29 48 Z" fill="#6B2E24"></path><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span><strong>Dana</strong><span>Product Lead</span></div>
+        <div class="ccard ally"><span class="av s40 thim"><span class="dome"></span></span><strong>Thimble</strong><span>Your AI sidekick. Only you can see it.</span></div>
+      </div></div>
+      <button class="btn btn-start pulse" style="width:100%">Start game</button>
+      <p style="align-self:center;font-size:12px;color:rgba(246,241,231,.55);margin:4px 0 0">A hands-on demo of Thimble, the AI meeting assistant. No sign-up needed.</p>
+    </div><div class="spec-cap"><b>Title screen</b><span>"Game with thimble" lockup, bobbing Thimble, Blue level eyebrow, 38px headline, mission and team panels (5% fill, 12% border, radius 16), the dashed ally card for Thimble, and a sticky Start button. Items fade up in turn, 80ms apart.</span></div></div>
+  </div>
+
+  <!-- Motion -->
+  <div class="mg-section" id="motion">
+    <p class="mg-kicker">Design elements</p>
+    <h2 class="mg-h2">Motion</h2>
+    <div class="motion">
+      <div class="spec"><div class="stage oat"><div class="tmsg thimble msg-in">Message in</div></div><div class="spec-cap"><b>Message in</b><span>Fade up 8px. 260ms chat, 420ms home, ease-out.</span></div></div>
+      <div class="spec"><div class="stage oat"><div class="tmsg thimble typing"><span></span><span></span><span></span></div></div><div class="spec-cap"><b>Typing</b><span>Dots rise in turn. 1s loop, 0.15s apart.</span></div></div>
+      <div class="spec"><div class="stage"><span class="dome d52 bob"></span></div><div class="spec-cap"><b>Bob</b><span>Home Thimble rises 6px and tilts. 2.4s.</span></div></div>
+      <div class="spec"><div class="stage"><button class="btn btn-sm x pulse">Start</button></div><div class="spec-cap"><b>Pulse</b><span>Start brightens to 108%. 2.2s.</span></div></div>
+      <div class="spec"><div class="stage"><span class="clock tick">09:42</span></div><div class="spec-cap"><b>Clock tick</b><span>Pops to 106% and flashes Honey. 350ms.</span></div></div>
+      <div class="spec"><div class="stage"><span class="av s64" style="background:var(--pink)"><svg class="face  " viewBox="0 0 100 100" role="img" aria-label="Priya"><defs><clipPath id="face-clip-priya-24"><circle cx="50" cy="50" r="50"></circle></clipPath></defs><g clip-path="url(#face-clip-priya-24)"><rect width="100" height="100" fill="#F3829A"></rect><path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill="#2E6B5B"></path><g class="face-head"><path d="M28 46 Q27 19 50 19 Q73 19 72 46 L75 82 Q50 90 25 82 Z" fill="#2A1A16"></path><rect x="44" y="62" width="12" height="14" rx="5" fill="#97583F"></rect><circle cx="31" cy="49" r="4.2" fill="#97583F"></circle><circle cx="69" cy="49" r="4.2" fill="#97583F"></circle><ellipse cx="50" cy="47" rx="19" ry="22" fill="#B9785A"></ellipse><g class="face-eyes" style="animation-delay:0.4s"><circle cx="41.5" cy="47" r="2.4" fill="#1F1A17"></circle><circle cx="58.5" cy="47" r="2.4" fill="#1F1A17"></circle></g><g fill="none" stroke="#2A1A16" stroke-width="1.9" stroke-linecap="round"><path d="M37.5 41.5 Q41.5 39 45.5 41"></path><path d="M54.5 41 Q58.5 39 62.5 41.5"></path></g><path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke="#97583F" stroke-width="1.6" stroke-linecap="round"></path><path d="M30 47 Q29 23 50 22 Q71 23 70 47 Q68 33 53 29 L50 34 L47 29 Q32 33 30 47 Z" fill="#2A1A16"></path><circle cx="30.5" cy="56" r="1.8" fill="#E9B949"></circle><circle cx="69.5" cy="56" r="1.8" fill="#E9B949"></circle><path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke="#1F1A17" stroke-width="1.8" stroke-linecap="round"></path></g></g></svg></span></div><div class="spec-cap"><b>Blink</b><span>Faces blink every 4.6s, each on its own delay.</span></div></div>
+    </div>
+    <p style="font-size:12px;opacity:.65;margin-top:14px">All motion stops under reduced motion settings.</p>
+  </div>
+
+  <!-- Voice -->
+  <div class="mg-section" id="voice">
+    <p class="mg-kicker">Voice</p>
+    <h2 class="mg-h2">Brand themes</h2>
+    <div class="mg-row" style="gap:10px"><span class="mg-tag">Resolution</span><span class="mg-tag">Impartiality</span><span class="mg-tag">Privacy and anonymity</span><span class="mg-tag">People and collaboration</span></div>
+    <ul class="mg-list" style="margin-top:20px">
+      <li>Second person, present tense, short: "Step in when the room goes quiet."</li>
+      <li>Buttons are verbs in sentence case: Start game, Join meeting, Send to the call, Play again.</li>
+      <li>Thimble suggests; the player decides and sends. Say "only you can see it" when Thimble appears.</li>
+      <li>Dana writes in lowercase, like a quick message from a busy manager.</li>
+      <li>No em-dashes. No aphorism headlines or clever reversals. State what the thing does, plainly.</li>
+    </ul>
+    <table class="dd" style="margin-top:20px"><thead><tr><th>Do</th><th>Don't</th></tr></thead><tbody>
+      <tr><td>Help the team agree on a way forward</td><td>Facilitate consensus-building</td></tr>
+      <tr><td>The room's gone quiet. Want to ask what each of them needs?</td><td>ALERT: Tension detected in meeting</td></tr>
+      <tr><td>Only you can see Thimble</td><td>Thimble is invisible to other participants</td></tr>
+    </tbody></table>
+  </div>
+
+</div>
+<script>
+// Ported from the live app's own motion code (apps/thimble-resolve/static/
+// session.html: THIMBLE_SHAPES, THIMBLE_BLOOM_*, domeWobbleRadius,
+// updateThimbleMotion). The hexagon clip-path engine from the older
+// thimble-avatar.js reference was dropped there ("reported live as reading
+// weird") in favor of this single dome<->circle border-radius wobble used
+// by every active state. This demo intentionally does not reintroduce it.
+const DOME_RADIUS = '50% 50% 50% 50% / 58% 58% 42% 42%';
+const THIMBLE_SHAPES = {
+  idle:      { radius: '50% 50% 48% 52% / 58% 58% 42% 42%', bounce: true,  mouthTop: 60, mouthW: .11, mouthH: .028 },
+  listening: { radius: '50% 50% 48% 52% / 58% 58% 42% 42%', bounce: false, mouthTop: 60, mouthW: .11, mouthH: .028 },
+  thinking:  { radius: DOME_RADIUS, bounce: false, mouthTop: 62, mouthW: .12, mouthH: .07, mouthX: 58, mouthRound: '50%' },
+  talking:   { radius: DOME_RADIUS, bounce: false, mouthTop: 63, mouthW: .19, mouthH: .12, mouthRound: '50%' },
+  paused:    { radius: DOME_RADIUS, bounce: false, mouthTop: 60, mouthW: .14, mouthH: .03 }
+};
+const BLOOM_RGB = {
+  idle:      { r: 163, g: 207, b: 224 },
+  listening: { r: 176, g: 222, b: 209 },
+  thinking:  { r: 233, g: 185, b: 73 },
+  talking:   { r: 243, g: 130, b: 154 }
+};
+const BLOOM_POS = {
+  idle:      { hx: 15, hy: 15 },
+  listening: { hx: 85, hy: 15 },
+  thinking:  { hx: 80, hy: 85 },
+  talking:   { hx: 20, hy: 85 }
+};
+const BLOOM_WEIGHTS = {
+  idle:      { idle: .46, listening: .20, thinking: .14, talking: .20 },
+  listening: { idle: .20, listening: .46, thinking: .20, talking: .14 },
+  thinking:  { idle: .14, listening: .20, thinking: .46, talking: .20 },
+  talking:   { idle: .20, listening: .14, thinking: .20, talking: .46 },
+  paused:    { idle: .25, listening: .25, thinking: .25, talking: .25 }
+};
+const BLOOM_ACTIVE_POS = { idle: 'idle', listening: 'listening', thinking: 'thinking', talking: 'talking', paused: 'idle' };
+const BLOOM_ORDER = ['idle', 'listening', 'thinking', 'talking'];
+
+function domeWobbleRadius(domeFactor, lvl) {
+  const capY = 50 + (12 + 3 * lvl) * domeFactor;
+  const rimY = 50 - (14 + 3 * lvl) * domeFactor;
+  return `50% 50% 50% 50% / ${capY.toFixed(1)}% ${capY.toFixed(1)}% ${rimY.toFixed(1)}% ${rimY.toFixed(1)}%`;
+}
+
+function paintBloom(bodyEl, state) {
+  const w = BLOOM_WEIGHTS[state];
+  let r = 0, g = 0, b = 0;
+  BLOOM_ORDER.forEach(k => { const c = BLOOM_RGB[k]; r += c.r * w[k]; g += c.g * w[k]; b += c.b * w[k]; });
+  bodyEl.style.backgroundColor = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+  const blobs = BLOOM_ORDER.map(k => {
+    const weight = w[k], c = BLOOM_RGB[k], pos = BLOOM_POS[k];
+    const radius = (16 + weight * 110).toFixed(1);
+    const alpha = Math.min(1, 0.3 + weight * 1.1).toFixed(2);
+    return `radial-gradient(circle at ${pos.hx}% ${pos.hy}%, rgba(${c.r},${c.g},${c.b},${alpha}) 0%, transparent ${radius}%)`;
+  }).join(',');
+  const ap = BLOOM_POS[BLOOM_ACTIVE_POS[state]];
+  bodyEl.style.backgroundImage = `radial-gradient(circle at ${ap.hx}% ${ap.hy}%, rgba(255,255,255,.7) 0%, transparent 16%),` + blobs;
+  const sx = ap.hx < 50 ? -15 : 15, sy = ap.hy < 50 ? -17 : 17;
+  bodyEl.style.boxShadow = `inset ${sx}px ${sy}px 20px -10px rgba(0,0,0,.22), inset ${(-0.7 * sx).toFixed(1)}px ${(-0.7 * sy).toFixed(1)}px 18px -10px rgba(255,255,255,.35)`;
+}
+
+function setupMouth(el, shape, size) {
+  el.style.top = shape.mouthTop + '%';
+  el.style.left = (shape.mouthX || 50) + '%';
+  el.style.width = (shape.mouthW * size) + 'px';
+  el.style.height = (shape.mouthH * size) + 'px';
+  el.style.background = '#F6F1E7';
+  el.style.borderRadius = shape.mouthRound || '999px';
+}
+
+class ThimbleCard {
+  constructor(state, size) {
+    this.state = state;
+    this.size = size;
+    this.shape = THIMBLE_SHAPES[state];
+    this.ring = document.getElementById('tm-r-' + state);
+    this.body = document.getElementById('tm-b-' + state);
+    this.mouth = document.getElementById('tm-m-' + state);
+    this.active = state === 'listening' || state === 'thinking' || state === 'talking';
+    this.lvl = 0;
+    this.mouthLevel = 0;
+    this.breathePhase = 0;
+    this.wobblePhase = 0;
+    this.lastT = null;
+
+    this.body.style.borderRadius = this.shape.radius;
+    this.body.style.animation = this.shape.bounce ? 'thimbleIdleBounce 2.6s ease-in-out infinite' : 'none';
+    setupMouth(this.mouth, this.shape, size);
+    paintBloom(this.body, state);
+
+    if (state === 'thinking') {
+      this.dots = [
+        { el: document.getElementById('tm-d1-thinking'), r: 7, speed: 4.6, phase: 0 },
+        { el: document.getElementById('tm-d2-thinking'), r: 5, speed: -3.6, phase: 2.1 },
+        { el: document.getElementById('tm-d3-thinking'), r: 8, speed: 3.1, phase: 4.2 }
+      ];
+      const dotSize = size * 0.065;
+      this.dots.forEach(d => { d.el.style.width = d.el.style.height = dotSize + 'px'; });
+    }
+
+    if (!this.active) { this.ring.style.transform = 'none'; }
+  }
+
+  tick(now) {
+    const dt = Math.min(0.1, this.lastT == null ? 0 : (now - this.lastT) / 1000);
+    this.lastT = now;
+    const t = now / 1000;
+
+    if (!this.active) return; // idle/paused: fixed shape, no wobble, bloom already painted once
+
+    const nodding = this.state === 'listening';
+    const thinkingState = this.state === 'thinking';
+    const speaking = this.state === 'talking';
+
+    const y = nodding ? 4 * Math.pow(Math.max(0, Math.sin((2 * Math.PI * t) / 2.6)), 1.5) : 0;
+    const wiggle = thinkingState ? (-10 + 2 * Math.sin(t * 1.2)) : 0;
+
+    const breathePeriod = nodding ? 3 : speaking ? 2.2 : thinkingState ? 3 : 4.5;
+    this.breathePhase = (this.breathePhase + dt / breathePeriod) % 1;
+    const breathe = 1 + 0.035 * (1 - Math.cos(2 * Math.PI * this.breathePhase));
+    this.ring.style.transform = `translateY(${y.toFixed(2)}%) rotate(${wiggle.toFixed(2)}deg) scale(${breathe.toFixed(4)})`;
+
+    // Synthesized input in place of real mic/TTS level, just to show motion.
+    const simInput = speaking
+      ? Math.max(0, Math.sin(t * 3)) * Math.max(0, Math.sin(t * 1.1 + 1))
+      : nodding ? 0.5 + 0.5 * Math.sin(t * 0.7)
+      : 0.15; // thinking has no real input
+    const rate = speaking ? 0.45 : nodding ? (simInput > this.lvl ? 0.6 : 0.12) : 0.3;
+    this.lvl += (simInput - this.lvl) * rate;
+
+    const wobblePeriod = thinkingState ? 3.4 : 1.6;
+    this.wobblePhase = (this.wobblePhase + dt / wobblePeriod) % 1;
+    const domeFactor = (1 + Math.cos(this.wobblePhase * 2 * Math.PI)) / 2;
+    this.body.style.borderRadius = domeWobbleRadius(domeFactor, this.lvl);
+
+    if (thinkingState) {
+      const cx = this.size * (59 / 118), cy = this.size * (36 / 118);
+      this.dots.forEach(d => {
+        const ang = t * d.speed + d.phase;
+        const r = this.size * (d.r / 118);
+        const half = (this.size * 0.065) / 2;
+        const x = cx + Math.cos(ang) * r - half;
+        const y2 = cy + Math.sin(ang) * r * 0.8 - half;
+        d.el.style.transform = `translate(${x.toFixed(1)}px, ${y2.toFixed(1)}px)`;
+      });
+    }
+
+    if (speaking) {
+      const rate2 = simInput > this.mouthLevel ? 0.7 : 0.25;
+      this.mouthLevel += (simInput - this.mouthLevel) * rate2;
+      const minH = this.size * 0.03;
+      const maxH = this.shape.mouthW * this.size * 0.7;
+      this.mouth.style.height = (minH + (maxH - minH) * this.mouthLevel) + 'px';
+    }
+  }
+}
+
+const cards = ['idle', 'listening', 'thinking', 'talking', 'paused'].map(s => new ThimbleCard(s, 110));
+function loop(now) {
+  cards.forEach(c => c.tick(now));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
