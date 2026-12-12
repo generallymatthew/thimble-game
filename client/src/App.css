@@ -3607,3 +3607,43 @@ body {
     padding: 6px 4px;
   }
 }
+
+/* Cartoon faces (Avatar.tsx). They fill whatever round avatar holds them. */
+.face {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+}
+
+.face-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: face-blink 4.6s infinite;
+}
+
+@keyframes face-blink {
+  0%, 95%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+
+.face.talking .face-head {
+  animation: face-nod 1.8s ease-in-out infinite;
+}
+
+@keyframes face-nod {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-0.8px) rotate(-1.2deg); }
+  70% { transform: translateY(0.4px) rotate(1deg); }
+}
+
+.face-head {
+  transform-origin: 50px 70px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face-eyes,
+  .face.talking .face-head {
+    animation: none;
+  }
+}

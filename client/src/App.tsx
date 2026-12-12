@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import { Avatar, followVoice, primeVoiceAudio, voiceNotPlaying } from './Avatar'
 import { TICKET, RECORDING_SCRIPT, CONSTRAINT_TO_NPC, PEOPLE } from './content'
 
 // The game's server. In dev it runs on its own port; in production it serves
@@ -283,6 +284,7 @@ function RollingCaption({ text }: { text: string }) {
 }
 
 async function speakLine(speaker: string, text: string): Promise<void> {
+  voiceNotPlaying()
   if (voicesMuted || !isSpoken(speaker, text)) {
     await sleep(readingTime(text))
     return
@@ -295,6 +297,7 @@ async function speakLine(speaker: string, text: string): Promise<void> {
   return new Promise((resolve) => {
     const audio = new Audio(url)
     currentAudio = audio
+    followVoice(audio)
     let settled = false
     const finish = () => {
       if (settled) return
@@ -688,6 +691,7 @@ function App() {
   function toggleVoices() {
     voicesMuted = voiceEnabled
     if (voiceEnabled) stopSpeech()
+    else primeVoiceAudio()
     setVoiceEnabled((v) => !v)
   }
 
@@ -1374,7 +1378,7 @@ function App() {
               <div className="home-cast">
                 {['Priya', 'Marcus', 'Theo', 'Dana'].map((name) => (
                   <div key={name} className="home-cast-card">
-                    <span className="home-cast-av" style={{ background: speakerColor(name) }}>{name[0]}</span>
+                    <span className="home-cast-av" style={{ background: speakerColor(name) }}><Avatar name={name} bg={speakerColor(name)} /></span>
                     <strong>{name}</strong>
                     <span>{roleOf(name)}</span>
                   </div>
@@ -1433,7 +1437,7 @@ function App() {
                 <div className="waiting-avatars">
                   {['Dana', 'Priya', 'Marcus', 'Theo'].map((name) => (
                     <span key={name} className="waiting-avatar" style={{ background: speakerColor(name) }} title={name}>
-                      {name[0]}
+                      <Avatar name={name} bg={speakerColor(name)} />
                     </span>
                   ))}
                   <span className="waiting-avatar thimble" title="Thimble, AI meeting assistant">
@@ -1475,7 +1479,7 @@ function App() {
           <div className="messages">
             {DANA_DM.map((text, i) => (
               <div key={i} className="message marcus">
-                <div className="avatar" style={{ background: speakerColor('Dana'), color: '#17372E' }}>D</div>
+                <div className="avatar" style={{ background: speakerColor('Dana'), color: '#17372E' }}><Avatar name="Dana" bg={speakerColor('Dana')} /></div>
                 <div className="bubble">{text}</div>
               </div>
             ))}
@@ -1604,7 +1608,7 @@ function App() {
                 {speakingName ? (
                   <div className="call2-speaker">
                     <div className="call2-speaker-av" style={{ background: speakerColor(speakingName) }}>
-                      {speakingName[0]}
+                      <Avatar name={speakingName} bg={speakerColor(speakingName)} talking={!!liveCaption} />
                     </div>
                     <div className="call2-speaker-name">{speakingName}</div>
                     {speakingName === 'You' ? (
@@ -1718,7 +1722,9 @@ function App() {
                     </div>
                     {danaInCall && (
                       <div className="call2-row" onClick={() => setOverlayPersonId('dana')}>
-                        <div className={`call2-av ${speakingName === 'Dana' ? 'speaking' : ''}`} style={{ background: speakerColor('Dana') }}>D</div>
+                        <div className={`call2-av ${speakingName === 'Dana' ? 'speaking' : ''}`} style={{ background: speakerColor('Dana') }}>
+                          <Avatar name="Dana" bg={speakerColor('Dana')} talking={speakingName === 'Dana' && !!liveCaption} />
+                        </div>
                         <div className="call2-row-main">
                           <strong>Dana Kwon</strong>
                           <span>Product Lead{speakingName === 'Dana' ? ' · speaking' : ''}</span>
@@ -1730,7 +1736,9 @@ function App() {
                       const speaking = speakingName === name
                       return (
                         <div key={id} className="call2-row" onClick={() => setOverlayPersonId(id)} title={`About ${name}`}>
-                          <div className={`call2-av ${speaking ? 'speaking' : ''}`} style={{ background: speakerColor(name) }}>{name[0]}</div>
+                          <div className={`call2-av ${speaking ? 'speaking' : ''}`} style={{ background: speakerColor(name) }}>
+                            <Avatar name={name} bg={speakerColor(name)} talking={speaking && !!liveCaption} />
+                          </div>
                           <div className="call2-row-main">
                             <strong>{name}</strong>
                             <span>{roleOf(name)}{speaking ? ' · speaking' : ''}</span>
@@ -1755,7 +1763,7 @@ function App() {
                       <>
                         <div className="call2-group">Left the meeting</div>
                         <div className="call2-row gone" onClick={() => setOverlayPersonId('dana')}>
-                          <div className="call2-av" style={{ background: speakerColor('Dana') }}>D</div>
+                          <div className="call2-av" style={{ background: speakerColor('Dana') }}><Avatar name="Dana" bg={speakerColor('Dana')} /></div>
                           <div className="call2-row-main">
                             <strong>Dana Kwon</strong>
                             <span>Product Lead{danaDmArrived ? ' · sent you a message' : ''}</span>
@@ -1811,7 +1819,7 @@ function App() {
                     <div className="call2-group">Private messages</div>
                     {danaDmArrived && (
                       <div className={`call2-row ${danaDmUnread ? 'unread' : ''}`} onClick={() => openPanelDm('dana')}>
-                        <div className="call2-av" style={{ background: speakerColor('Dana') }}>D</div>
+                        <div className="call2-av" style={{ background: speakerColor('Dana') }}><Avatar name="Dana" bg={speakerColor('Dana')} /></div>
                         <div className="call2-row-main">
                           <strong>Dana Kwon</strong>
                           <span className="call2-preview">{dmLastLine('dana')}</span>
@@ -1824,7 +1832,7 @@ function App() {
                       const last = t.messages[t.messages.length - 1]
                       return (
                         <div key={id} className="call2-row" onClick={() => openPanelDm(id)}>
-                          <div className="call2-av" style={{ background: speakerColor(t.displayName) }}>{t.displayName[0]}</div>
+                          <div className="call2-av" style={{ background: speakerColor(t.displayName) }}><Avatar name={t.displayName} bg={speakerColor(t.displayName)} /></div>
                           <div className="call2-row-main">
                             <strong>{t.displayName}</strong>
                             <span className="call2-preview">
@@ -1871,7 +1879,7 @@ function App() {
                     ).map((line, i) => (
                       <div key={i} className={`caption-line speaker-${line.speaker.toLowerCase()} caption-past`}>
                         <div className="caption-avatar" style={{ background: speakerColor(line.speaker) }}>
-                          {line.speaker[0]}
+                          <Avatar name={line.speaker} bg={speakerColor(line.speaker)} />
                         </div>
                         <div className="caption-bubble">
                           <span className="caption-speaker">{line.speaker}</span>
@@ -1931,7 +1939,7 @@ function App() {
                           className={`caption-line speaker-${line.speaker.toLowerCase()} ${isLast ? 'caption-current' : 'caption-past'}`}
                         >
                           <div className="caption-avatar" style={{ background: speakerColor(line.speaker) }}>
-                            {line.speaker[0]}
+                            <Avatar name={line.speaker} bg={speakerColor(line.speaker)} />
                           </div>
                           <div className="caption-bubble">
                             <span className="caption-speaker">{line.speaker}</span>
@@ -2157,7 +2165,7 @@ function App() {
                 {retro.transcript.map((line, i) => (
                   <div key={i} className={`caption-line ${line.speaker === 'You' ? 'speaker-you' : ''}`}>
                     <div className="caption-avatar" style={{ background: speakerColor(line.speaker) }}>
-                      {line.speaker[0]}
+                      <Avatar name={line.speaker} bg={speakerColor(line.speaker)} />
                     </div>
                     <div className="caption-bubble">
                       <span className="caption-speaker">{line.speaker}</span>
