@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import { Avatar, followVoice, primeVoiceAudio, voiceNotPlaying } from './Avatar'
+import { Avatar, PlayerFacePicker, followVoice, primeVoiceAudio, voiceNotPlaying } from './Avatar'
 import { TICKET, RECORDING_SCRIPT, CONSTRAINT_TO_NPC, PEOPLE } from './content'
 
 // The game's server. In dev it runs on its own port; in production it serves
@@ -1402,7 +1402,9 @@ function App() {
           <div className="waiting-card">
             <div className="waiting-main">
             <div className="waiting-preview">
-              <div className="waiting-self-avatar">You</div>
+              <div className="waiting-self-avatar"><Avatar name="You" bg={speakerColor('You')} /></div>
+              <div className="waiting-self-label">How you look in the call (optional)</div>
+              <PlayerFacePicker />
               <div className="waiting-preview-controls">
                 <button
                   className={`icon-btn ${!isMicOpen ? 'active' : ''}`}
@@ -1705,7 +1707,7 @@ function App() {
                   <div className="call2-scroll">
                     <div className="call2-group">In this meeting ({NPC_ORDER.length + 2 + (danaInCall ? 1 : 0)})</div>
                     <div className="call2-row self">
-                      <div className="call2-av" style={{ background: speakerColor('You') }}>Y</div>
+                      <div className="call2-av" style={{ background: speakerColor('You') }}><Avatar name="You" bg={speakerColor('You')} /></div>
                       <div className="call2-row-main">
                         <strong>You</strong>
                         <span>{isMicOpen ? 'Mic on' : 'Mic off'}{handRaised ? ' · hand raised' : ''}</span>

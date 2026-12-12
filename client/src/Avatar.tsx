@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 
 // Cartoon faces for the people in the call. The mouth moves while someone is
 // talking: in time with the voice's loudness when voices are on, and with a
@@ -102,6 +102,7 @@ type Look = {
   front: React.ReactNode // hair, beard and glasses over the face
   extra?: React.ReactNode // drawn on the face before the features
   blinkDelay: string
+  plain?: boolean // a featureless silhouette
 }
 
 const INK = '#1F1A17'
@@ -182,6 +183,120 @@ const LOOKS: Record<string, Look> = {
   },
 }
 
+
+// ---- The player's own face ---------------------------------------------
+
+// Picked in the waiting room: four skin tones, and a woman's, man's or
+// non-binary look.
+export type PlayerStyle = 'silhouette' | 'woman' | 'man' | 'nonbinary'
+export type PlayerFace = { skin: 0 | 1 | 2 | 3; style: PlayerStyle }
+
+export const PLAYER_SKINS = [
+  { skin: '#F4D0B4', shade: '#DDAB8B', hair: '#7A4A26' },
+  { skin: '#D8A07A', shade: '#BC825C', hair: '#3A2418' },
+  { skin: '#A2673F', shade: '#82502F', hair: '#22160F' },
+  { skin: '#5F3B27', shade: '#48291A', hair: '#141010' },
+] as const
+
+export const PLAYER_STYLE_LABEL: Record<PlayerStyle, string> = {
+  silhouette: 'Silhouette',
+  woman: 'Woman',
+  man: 'Man',
+  nonbinary: 'Non-binary',
+}
+
+
+// The player's pick, kept in this browser so it's still there next game.
+const FACE_KEY = 'thimble-player-face'
+const DEFAULT_FACE: PlayerFace = { skin: 1, style: 'silhouette' }
+let playerFace: PlayerFace = loadFace()
+const faceListeners = new Set<() => void>()
+
+function loadFace(): PlayerFace {
+  try {
+    const f = JSON.parse(localStorage.getItem(FACE_KEY) ?? 'null')
+    if (f && [0, 1, 2, 3].includes(f.skin) && f.style in PLAYER_STYLE_LABEL) return f
+  } catch {
+    // no saved face, or storage is blocked
+  }
+  return DEFAULT_FACE
+}
+
+export function setPlayerFace(face: PlayerFace) {
+  playerFace = face
+  try {
+    localStorage.setItem(FACE_KEY, JSON.stringify(face))
+  } catch {
+    // keep it for this game only
+  }
+  faceListeners.forEach((l) => l())
+}
+
+export function usePlayerFace() {
+  return useSyncExternalStore(
+    (l) => {
+      faceListeners.add(l)
+      return () => faceListeners.delete(l)
+    },
+    () => playerFace,
+  )
+}
+
+export function playerLook({ skin, style }: PlayerFace): Look {
+  if (style === 'silhouette') {
+    return { skin: '#8FA89E', shade: '#8FA89E', hair: '#8FA89E', top: '#8FA89E', blinkDelay: '0s', plain: true, front: null }
+  }
+  const t = PLAYER_SKINS[skin]
+  const h = t.hair
+  if (style === 'woman') {
+    return {
+      skin: t.skin,
+      shade: t.shade,
+      hair: h,
+      top: '#C0544B',
+      blinkDelay: '0.8s',
+      back: (
+        <>
+          <circle cx="50" cy="18" r="9" fill={h} />
+          <path d="M29 48 Q28 22 50 22 Q72 22 71 48 L71 58 Q68 60 67 56 L33 56 Q32 60 29 58 Z" fill={h} />
+        </>
+      ),
+      front: (
+        <path d="M30 46 Q29 24 50 24 Q71 24 70 46 Q66 33 56 31 Q46 30 40 34 Q33 38 30 46 Z" fill={h} />
+      ),
+    }
+  }
+  if (style === 'man') {
+    return {
+      skin: t.skin,
+      shade: t.shade,
+      hair: h,
+      top: '#3E5C8A',
+      blinkDelay: '2.6s',
+      front: (
+        <path
+          d="M31 43 Q30 23 49 22 Q60 21 66 27 Q70 32 69 43 Q67 34 62 32 Q55 29 44 31 L42 28 Q35 31 31 43 Z"
+          fill={h}
+        />
+      ),
+    }
+  }
+  return {
+    skin: t.skin,
+    shade: t.shade,
+    hair: h,
+    top: '#6A5A9C',
+    blinkDelay: '1.7s',
+    back: <path d="M29 46 Q28 21 50 21 Q72 21 71 44 L70 58 Q67 60 66 55 L34 52 Q31 52 30 54 Z" fill={h} />,
+    front: (
+      <>
+        <path d="M30 50 Q28 22 52 22 Q71 23 70 40 Q64 33 58 33 Q52 40 40 44 Q34 46 30 50 Z" fill={h} />
+        <circle cx="69.5" cy="53" r="1.6" fill="#C9CDD3" />
+      </>
+    ),
+  }
+}
+
 function MouthShape({ mouth }: { mouth: Mouth }) {
   if (mouth === 0) {
     return <path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
@@ -213,14 +328,17 @@ export function Avatar({
   talking = false,
   className = '',
   mouth: fixedMouth,
+  face,
 }: {
   name: string
   bg: string
   talking?: boolean
   className?: string
   mouth?: Mouth // pins the mouth shape, for previews
+  face?: PlayerFace // overrides the player's saved face, for previews
 }) {
-  const look = LOOKS[name.split(' ')[0].toLowerCase()]
+  const savedFace = usePlayerFace()
+  const look = name === 'You' ? playerLook(face ?? savedFace) : LOOKS[name.split(' ')[0].toLowerCase()]
   const liveMouth = useMouth(talking && !!look && fixedMouth === undefined)
   const mouth = fixedMouth ?? liveMouth
   const clip = `face-clip${useId().replace(/:/g, '')}`
@@ -239,6 +357,13 @@ export function Avatar({
       </defs>
       <g clipPath={`url(#${clip})`}>
         <rect width="100" height="100" fill={bg} />
+        {look.plain ? (
+          <g className="face-head" fill={look.skin}>
+            <path d="M14 104 C14 82 31 73 50 73 C69 73 86 82 86 104 Z" />
+            <ellipse cx="50" cy="44" rx="18" ry="21" />
+          </g>
+        ) : (
+        <>
         <path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill={look.top} />
         <g className="face-head">
           {look.back}
@@ -259,7 +384,48 @@ export function Avatar({
           {look.front}
           <MouthShape mouth={mouth} />
         </g>
+        </>
+        )}
       </g>
     </svg>
+  )
+}
+
+// Pick your face: three looks and four skin tones, with a live preview.
+export function PlayerFacePicker() {
+  const face = usePlayerFace()
+  const styles = Object.keys(PLAYER_STYLE_LABEL) as PlayerStyle[]
+  return (
+    <div className="face-picker">
+      <div className="face-picker-row" role="radiogroup" aria-label="Your look">
+        {styles.map((st) => (
+          <button
+            key={st}
+            role="radio"
+            aria-checked={face.style === st}
+            className={`face-picker-style ${face.style === st ? 'on' : ''}`}
+            onClick={() => setPlayerFace({ ...face, style: st })}
+          >
+            {PLAYER_STYLE_LABEL[st]}
+          </button>
+        ))}
+      </div>
+      {face.style !== 'silhouette' && (
+      <div className="face-picker-row" role="radiogroup" aria-label="Skin tone">
+        {PLAYER_SKINS.map((t, i) => (
+          <button
+            key={i}
+            role="radio"
+            aria-checked={face.skin === i}
+            aria-label={`Skin tone ${i + 1}`}
+            title={`Skin tone ${i + 1}`}
+            className={`face-picker-skin ${face.skin === i ? 'on' : ''}`}
+            style={{ background: t.skin }}
+            onClick={() => setPlayerFace({ ...face, skin: i as PlayerFace['skin'] })}
+          />
+        ))}
+      </div>
+      )}
+    </div>
   )
 }

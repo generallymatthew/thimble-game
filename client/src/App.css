@@ -1528,8 +1528,16 @@ body {
   border: 2px solid rgba(246, 241, 231, 0.1);
   border-radius: 18px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 10px;
+  padding: 20px 20px 76px;
+}
+
+.waiting-self-label {
+  font-size: 13px;
+  color: rgba(246, 241, 231, 0.65);
 }
 
 .waiting-self-avatar {
@@ -2810,7 +2818,7 @@ body {
 
   .waiting-main .waiting-preview {
     flex: none;
-    height: 220px;
+    height: auto;
   }
 
   .waiting-thimble {
@@ -3646,4 +3654,57 @@ body {
   .face.talking .face-head {
     animation: none;
   }
+}
+
+/* The player's face picker in the waiting room. */
+.face-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.face-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.face-picker-style {
+  padding: 6px 12px;
+  border: 1px solid rgba(246, 241, 231, 0.25);
+  border-radius: 999px;
+  background: transparent;
+  color: #F6F1E7;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.face-picker-style.on {
+  background: #F6F1E7;
+  border-color: #F6F1E7;
+  color: #17372E;
+}
+
+.face-picker-skin {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid #1E463A;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(246, 241, 231, 0.2);
+  cursor: pointer;
+}
+
+.face-picker-skin.on {
+  box-shadow: 0 0 0 2px #E9B949;
+}
+
+.face-picker-style:focus-visible,
+.face-picker-skin:focus-visible {
+  outline: 2px solid #E9B949;
+  outline-offset: 2px;
 }
