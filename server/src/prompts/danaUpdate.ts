@@ -9,7 +9,7 @@ export const DANA_UPDATE_SYSTEM_PROMPT_TEMPLATE = `You are Dana Kwon, Product Le
 What you know:
 - You were in their first meeting as an observer. Priya (Project Manager / Scrum Master) asked Theo (Backend Engineer) for story points on adding saved filters to the reports dashboard. Theo said two. Priya turned two points into two days and promised Wednesday. Marcus (Lead Engineer) pushed back that points are relative size, not time. Priya said leadership wants dates.
 - {{how_the_call_ended}}
-- Below is the transcript of the meeting, including what happened after you left. Use it to check the update against what really happened.
+- Below is the transcript of the meeting. Use it to check the update against what really happened.
 
 Meeting transcript:
 {{transcript}}
@@ -43,7 +43,7 @@ export interface DanaUpdateTurn {
 export const DANA_LEFT_FIRST_NOTE =
   "Then you had to leave for another call. You messaged the project lead to step in, help the team work through it, and tell you afterwards how it got resolved.";
 export const PLAYER_LEFT_FIRST_NOTE =
-  "The project lead left the call before you had to drop off, before the team had settled it. You messaged them afterwards to ask how they think it went and where things stand on points and dates. Don't thank them for stepping in, and don't say you left first.";
+  "The project lead left the call before you had to drop off, before the team had settled it. You messaged them afterwards to ask how they think it went and where things stand on points and dates. Don't thank them for stepping in.";
 
 // After this many messages from the player, Dana wraps up regardless.
 export const DANA_UPDATE_MAX_TURNS = 3;

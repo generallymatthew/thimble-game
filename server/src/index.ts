@@ -522,6 +522,68 @@ app.post("/api/zoom/:sessionId/debrief", async (req, res) => {
     .replace("{{transcript}}", transcript || "(nothing recorded)")
     .replace("{{dana_thread}}", danaThread);
 
+  const { intro, turns } = session.mission;
+  const firstTurns = turns.slice(0, 3);
+  const done: Record<MissionGoalId, boolean> = {
+    intro: intro !== null,
+    step_in: turns.length > 0,
+    agree: turns.length > 0,
+    dana: session.danaThread.some((m) => m.role === "you"),
+  };
+  // Ceilings the facts set, whatever the model says.
+  const ceiling: Record<MissionGoalId, MissionLevel> = {
+    intro: "strong",
+    step_in: firstTurns.some((t) => t.blamesIndividual || t.leakedUnearnedInfo) ? "solid" : "strong",
+    agree: !session.zoom.resolved
+      ? "getting_there"
+      : turns.some((t) => t.blamesIndividual || t.leakedUnearnedInfo)
+        ? "solid"
+        : "strong",
+    dana: "strong",
+  };
+  const notDoneReason: Record<MissionGoalId, string> = {
+    intro: "You didn't get to introduce yourself this time.",
+    step_in: "You didn't speak to the room this time, so the team stayed stuck.",
+    agree: "You didn't speak to the room this time, so the team stayed stuck.",
+    dana: "You didn't send Dana an update this time.",
+  };
+  // When a goal hits a ceiling, the model's reason may praise what the facts
+  // rule out, so the debrief says why it stopped there instead.
+  const cappedReason: Record<MissionGoalId, string> = {
+    intro: "",
+    step_in: "You stepped in, but singling someone out or sharing what you shouldn't have early on cost the room some trust.",
+    agree: !session.zoom.resolved
+      ? "The team hadn't settled on a plan by the time the call ended."
+      : "The team landed on a plan, but singling someone out or sharing what you shouldn't have cost some trust along the way.",
+    dana: "",
+  };
+  const fallbackReason: Record<MissionGoalId, string> = {
+    intro: "You introduced yourself to the team.",
+    step_in: "You stepped in when the call got tense.",
+    agree: "You helped the team toward a plan.",
+    dana: "You sent Dana an update.",
+  };
+  const goals: MissionGoalId[] = ["intro", "step_in", "agree", "dana"];
+  const grade = (raw: Partial<MissionDebrief>): MissionDebrief =>
+    Object.fromEntries(
+      goals.map((id) => {
+        if (!done[id]) return [id, { level: "not_done" as MissionLevel, reason: notDoneReason[id] }];
+        const g = raw[id];
+        const asked: MissionLevel = g && g.level in LEVEL_RANK && g.level !== "not_done" ? g.level : "solid";
+        const level = capLevel(asked, ceiling[id]);
+        const modelReason = (g?.reason ?? "").replace(/\s*—\s*/g, ", ").trim();
+        const reason = level !== asked ? cappedReason[id] : modelReason || fallbackReason[id];
+        return [id, { level, reason }];
+      })
+    ) as MissionDebrief;
+
+  // Nothing to grade: skip the model call.
+  if (!goals.some((id) => done[id])) {
+    session.mission.debrief = grade({});
+    res.json({ debrief: session.mission.debrief });
+    return;
+  }
+
   try {
     const response = await ai.models.generateContent({
       model: NPC_MODEL,
@@ -535,40 +597,7 @@ app.post("/api/zoom/:sessionId/debrief", async (req, res) => {
       },
     });
     const raw = JSON.parse(response.text ?? "{}") as Partial<MissionDebrief>;
-    const { intro, turns } = session.mission;
-    const firstTurns = turns.slice(0, 3);
-    const done: Record<MissionGoalId, boolean> = {
-      intro: intro !== null,
-      step_in: turns.length > 0,
-      agree: turns.length > 0,
-      dana: session.danaThread.some((m) => m.role === "you"),
-    };
-    // Ceilings the facts set, whatever the model says.
-    const ceiling: Record<MissionGoalId, MissionLevel> = {
-      intro: "strong",
-      step_in: firstTurns.some((t) => t.blamesIndividual || t.leakedUnearnedInfo) ? "solid" : "strong",
-      agree: !session.zoom.resolved
-        ? "getting_there"
-        : turns.some((t) => t.blamesIndividual || t.leakedUnearnedInfo)
-          ? "solid"
-          : "strong",
-      dana: "strong",
-    };
-    const notDoneReason: Record<MissionGoalId, string> = {
-      intro: "You didn't get to introduce yourself this time.",
-      step_in: "You didn't speak to the room this time, so the team stayed stuck.",
-      agree: "You didn't speak to the room this time, so the team stayed stuck.",
-      dana: "You didn't send Dana an update this time.",
-    };
-    const goals: MissionGoalId[] = ["intro", "step_in", "agree", "dana"];
-    const debrief = Object.fromEntries(
-      goals.map((id) => {
-        if (!done[id]) return [id, { level: "not_done" as MissionLevel, reason: notDoneReason[id] }];
-        const g = raw[id];
-        const level: MissionLevel = g && g.level in LEVEL_RANK && g.level !== "not_done" ? g.level : "solid";
-        return [id, { level: capLevel(level, ceiling[id]), reason: (g?.reason ?? "").replace(/\s*—\s*/g, ", ").trim() }];
-      })
-    ) as MissionDebrief;
+    const debrief = grade(raw);
     session.mission.debrief = debrief;
     res.json({ debrief });
   } catch (err) {
