@@ -103,6 +103,7 @@ type Look = {
   extra?: React.ReactNode // drawn on the face before the features
   blinkDelay: string
   plain?: boolean // a featureless silhouette
+  eye?: string // iris color
 }
 
 const INK = '#1F1A17'
@@ -114,6 +115,7 @@ const LOOKS: Record<string, Look> = {
     hair: '#2A1A16',
     top: '#2E6B5B',
     blinkDelay: '0.4s',
+    eye: '#5A3820',
     back: <path d="M28 46 Q27 19 50 19 Q73 19 72 46 L75 82 Q50 90 25 82 Z" fill="#2A1A16" />,
     front: (
       <>
@@ -129,6 +131,7 @@ const LOOKS: Record<string, Look> = {
     hair: '#1B1310',
     top: '#26324A',
     blinkDelay: '2.1s',
+    eye: '#3D2516',
     front: (
       <>
         <path d="M31 42 Q31 22 50 22 Q69 22 69 42 Q67 30 50 30 Q33 30 31 42 Z" fill="#1B1310" />
@@ -150,6 +153,7 @@ const LOOKS: Record<string, Look> = {
     hair: '#9A4724',
     top: '#2D4F7C',
     blinkDelay: '3.3s',
+    eye: '#5F8A4C',
     front: (
       <g fill="#9A4724">
         <circle cx="35" cy="34" r="7" />
@@ -178,6 +182,7 @@ const LOOKS: Record<string, Look> = {
     hair: '#6B2E24',
     top: '#1E463A',
     blinkDelay: '1.2s',
+    eye: '#4B79A8',
     back: <path d="M27 46 Q27 19 50 19 Q73 19 73 46 L73 66 Q50 70 27 66 Z" fill="#6B2E24" />,
     front: <path d="M29 48 Q28 21 52 21 Q72 22 71 44 Q62 29 42 33 Q33 37 29 48 Z" fill="#6B2E24" />,
   },
@@ -192,10 +197,10 @@ export type PlayerStyle = 'silhouette' | 'woman' | 'man' | 'nonbinary'
 export type PlayerFace = { skin: 0 | 1 | 2 | 3; style: PlayerStyle }
 
 export const PLAYER_SKINS = [
-  { skin: '#F4D0B4', shade: '#DDAB8B', hair: '#7A4A26' },
-  { skin: '#D8A07A', shade: '#BC825C', hair: '#3A2418' },
-  { skin: '#A2673F', shade: '#82502F', hair: '#22160F' },
-  { skin: '#5F3B27', shade: '#48291A', hair: '#141010' },
+  { skin: '#F4D0B4', shade: '#DDAB8B', hair: '#7A4A26', eye: '#6B8E5A' },
+  { skin: '#D8A07A', shade: '#BC825C', hair: '#3A2418', eye: '#6A4426' },
+  { skin: '#A2673F', shade: '#82502F', hair: '#22160F', eye: '#4A2E1A' },
+  { skin: '#5F3B27', shade: '#48291A', hair: '#141010', eye: '#3A2314' },
 ] as const
 
 export const PLAYER_STYLE_LABEL: Record<PlayerStyle, string> = {
@@ -255,6 +260,7 @@ export function playerLook({ skin, style }: PlayerFace): Look {
       hair: h,
       top: '#C0544B',
       blinkDelay: '0.8s',
+      eye: t.eye,
       back: (
         <>
           <circle cx="50" cy="18" r="9" fill={h} />
@@ -273,6 +279,7 @@ export function playerLook({ skin, style }: PlayerFace): Look {
       hair: h,
       top: '#3E5C8A',
       blinkDelay: '2.6s',
+      eye: t.eye,
       front: (
         <path
           d="M31 43 Q30 23 49 22 Q60 21 66 27 Q70 32 69 43 Q67 34 62 32 Q55 29 44 31 L42 28 Q35 31 31 43 Z"
@@ -287,6 +294,7 @@ export function playerLook({ skin, style }: PlayerFace): Look {
     hair: h,
     top: '#6A5A9C',
     blinkDelay: '1.7s',
+    eye: t.eye,
     back: <path d="M29 46 Q28 21 50 21 Q72 21 71 44 L70 58 Q67 60 66 55 L34 52 Q31 52 30 54 Z" fill={h} />,
     front: (
       <>
@@ -373,8 +381,21 @@ export function Avatar({
           <ellipse cx="50" cy="47" rx="19" ry="22" fill={look.skin} />
           {look.extra}
           <g className="face-eyes" style={{ animationDelay: look.blinkDelay }}>
-            <circle cx="41.5" cy="47" r="2.4" fill={INK} />
-            <circle cx="58.5" cy="47" r="2.4" fill={INK} />
+            {[41.5, 58.5].map((cx) => (
+              <g key={cx}>
+                <ellipse cx={cx} cy="47" rx="3.5" ry="3" fill="#FFFFFF" />
+                <circle cx={cx} cy="47.2" r="2.1" fill={look.eye ?? INK} />
+                <circle cx={cx} cy="47.2" r="1.05" fill={INK} />
+                <circle cx={cx - 0.7} cy="46.4" r="0.55" fill="#FFFFFF" />
+                <path
+                  d={`M${cx - 3.7} 46.6 Q${cx} 43.3 ${cx + 3.7} 46.6`}
+                  fill="none"
+                  stroke={INK}
+                  strokeWidth="0.9"
+                  strokeLinecap="round"
+                />
+              </g>
+            ))}
           </g>
           <g fill="none" stroke={look.hair} strokeWidth="1.9" strokeLinecap="round">
             <path d="M37.5 41.5 Q41.5 39 45.5 41" />

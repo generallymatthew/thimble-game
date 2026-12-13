@@ -1828,7 +1828,7 @@ function App() {
                   {panelDm && (
                     <button className="call2-dm-dock" onClick={() => setPanelTab('dm')} aria-label={`Expand message with ${dmName(panelDm)}`}>
                       <span className="call2-av small" style={{ background: speakerColor(dmName(panelDm)) }}>
-                        {dmName(panelDm)[0]}
+                        <Avatar name={dmName(panelDm)} bg={speakerColor(dmName(panelDm))} />
                       </span>
                       <span className="call2-dm-dock-main">
                         <strong>{panelDm === 'dana' ? 'Dana Kwon' : dmName(panelDm)}</strong>
@@ -1878,7 +1878,7 @@ function App() {
                 <>
                   <div className="call2-panel-head">
                     <div className="call2-av small" style={{ background: speakerColor(dmName(panelDm)) }}>
-                      {dmName(panelDm)[0]}
+                      <Avatar name={dmName(panelDm)} bg={speakerColor(dmName(panelDm))} />
                     </div>
                     <span className="call2-dm-name">{panelDm === 'dana' ? 'Dana Kwon' : dmName(panelDm)}</span>
                     <div className="call2-head-actions">
