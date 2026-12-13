@@ -3211,6 +3211,20 @@ body {
   border-radius: 5px;
 }
 
+/* A goal you've done: a filled, ticked box. Shared with the call's mission list. */
+.home-objectives li.done::before,
+.mission-list li.done::before {
+  content: '✓';
+  display: grid;
+  place-items: center;
+  border-color: #E9B949;
+  background: #E9B949;
+  color: #17372E;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
 .home-cast {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3810,6 +3824,92 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .tdome-idle .tdome-bob,
   .tdome-idle .tdome-shadow {
+    animation: none;
+  }
+}
+
+/* Your mission, at the top of the People panel and on the Game complete card.
+   Each goal ticks off as you do it. */
+.call2-mission {
+  margin: 2px 0 8px;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  background: rgba(246, 241, 231, 0.05);
+}
+
+.call2-mission-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #E9B949;
+}
+
+.call2-mission-head span + span {
+  color: rgba(246, 241, 231, 0.55);
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+}
+
+.mission-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(246, 241, 231, 0.8);
+}
+
+.mission-list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1.35;
+}
+
+.mission-list li::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid rgba(246, 241, 231, 0.4);
+  border-radius: 4px;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.mission-list li.done {
+  color: #F6F1E7;
+}
+
+.mission-list li.done::before {
+  animation: mission-tick 320ms ease-out both;
+}
+
+/* On the Game complete card: left-aligned inside the centred card. */
+.mission-list.end {
+  display: inline-grid;
+  text-align: left;
+  margin: 0 0 20px;
+  font-size: 14px;
+}
+
+@keyframes mission-tick {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mission-list li::before,
+  .mission-list li.done::before {
+    transition: none;
     animation: none;
   }
 }

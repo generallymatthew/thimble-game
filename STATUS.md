@@ -64,6 +64,11 @@ The full flow, every scripted line and screenshots of each screen are in
 - The stage shows only the person speaking, with their name, role and a
   centred caption. Thimble's button floats in the corner of the stage, and its
   messages peek out to the left of it.
+- The People panel starts with **Your mission**, the home screen's four
+  goals, which tick off as you play: Send to the call on Thimble's suggested
+  intro; your first message to the room after Dana leaves; the judge marking
+  the team as agreed; and Dana having the picture, or three messages to her.
+  The Game complete card shows the same list.
 - The right-hand panel opens on People. Thimble is listed as the AI meeting
   assistant. Private threads open in the panel, styled like the group chat,
   and can be minimised to a bar under the participant list or closed.
@@ -75,7 +80,6 @@ The full flow, every scripted line and screenshots of each screen are in
   call transcript), the PLAT-4521 ticket, the recording (now "Last sprint
   review") and the Who's who page were moved to the story points story.
   Typechecks pass, but none of it has been tried in a running game yet.
-- **Mission checklist** on the home screen doesn't tick off as you play.
 - **Leaving before Dana does** still shows her "sorry to drop off" message.
 - **The retro scene** still uses the old call layout.
 - **Unused styles:** `.message-toast` and `.onboarding-rules` in `App.css`.

@@ -43,12 +43,18 @@ Where the script lives in the code:
   mean days, your manager drops off the call, and the room goes quiet. When it
   stalls, it's up to you to help them get unstuck.
 
-**Your mission** (checkboxes, not yet ticked off during play)
+**Your mission** (checkboxes that tick off during play; see below)
 
 - Introduce yourself to the team
 - Step in when the room goes quiet
 - Help the team agree on a way forward
 - Tell Dana how it went
+
+What ticks each goal, in order: pressing **Send to the call** on Thimble's
+suggested intro; your first message to the room after Dana leaves; the judge
+marking the team as agreed; Dana having the picture, or three messages to her.
+During the call the list sits at the top of the People panel ("Your mission",
+with a count such as 2 of 4), and the Game complete card shows it too.
 
 **The team**
 
@@ -437,7 +443,6 @@ stage shows a **Game complete** badge with **Play again** (reloads the game):
 - Thimble says "Hit Send" but the button reads "Send to the call".
 - Nothing tells the player to unmute to speak.
 - If you leave before Dana does, her message still starts "sorry to drop off".
-- The mission checklist doesn't tick off during play.
 - The takeover says Marcus and Theo are talking about "that feature", but
   their side chat is a database migration.
 - Theo is "[camera off, no response]", then chats in the side chat.

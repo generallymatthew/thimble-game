@@ -151,6 +151,38 @@ const DANA_DM = [
   "you're the project lead now, so I need you to step in and help the team work through this. message me once the meeting's over and let me know how it got resolved.",
 ]
 
+// The mission on the home screen. Each goal ticks off during play:
+// - intro: you press Send to the call on Thimble's suggested intro.
+// - stepIn: your first message to the room after Dana leaves.
+// - agree: the judge marks the team as agreed (zoom.resolved).
+// - dana: Dana has the picture, or you've sent her three messages.
+const MISSION_GOALS = [
+  { id: 'intro', label: 'Introduce yourself to the team' },
+  { id: 'stepIn', label: 'Step in when the room goes quiet' },
+  { id: 'agree', label: 'Help the team agree on a way forward' },
+  { id: 'dana', label: 'Tell Dana how it went' },
+] as const
+type MissionGoalId = (typeof MISSION_GOALS)[number]['id']
+type MissionProgress = Record<MissionGoalId, boolean>
+
+const DANA_UPDATE_MAX_MESSAGES = 3
+
+function MissionList({ done, className }: { done?: MissionProgress; className: string }) {
+  return (
+    <ul className={className}>
+      {MISSION_GOALS.map((goal) => {
+        const isDone = !!done?.[goal.id]
+        return (
+          <li key={goal.id} className={isDone ? 'done' : undefined}>
+            <span className="sr-only">{isDone ? 'Done: ' : 'To do: '}</span>
+            {goal.label}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 // Job title for a first name as it appears in the call ("Dana" -> "Product Lead").
 function roleOf(name: string) {
   return PEOPLE.find((p) => p.name.split(' ')[0] === name)?.title ?? ''
@@ -434,6 +466,10 @@ function App() {
   const danaScrollRef = useRef<HTMLDivElement>(null)
   const [danaDmArrived, setDanaDmArrived] = useState(false)
   const [danaDmUnread, setDanaDmUnread] = useState(false)
+  // Mission progress that no other state already records.
+  const [introSent, setIntroSent] = useState(false)
+  const [steppedIn, setSteppedIn] = useState(false)
+  const danaLeftRef = useRef(false)
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isMeetingSideOpen, setIsMeetingSideOpen] = useState(false)
@@ -692,6 +728,7 @@ function App() {
   function appendZoomLine(line: ZoomLine) {
     setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
     if (line.event === 'dana_left') {
+      danaLeftRef.current = true
       setDanaInCall(false)
       setDanaDmArrived(true)
       setDanaDmUnread(true)
@@ -785,6 +822,7 @@ function App() {
     stopSideChat()
     endTakeover()
     setIsMicOpen(true)
+    if (danaLeftRef.current) setSteppedIn(true)
     setZoomDraft('')
     setZoomSending(true)
     setZoom((z) => ({ ...z, transcript: [...z.transcript, { speaker: 'You', text }] }))
@@ -1117,6 +1155,7 @@ function App() {
   }
 
   function sendIntro() {
+    setIntroSent(true)
     setIntroSuggestion(null)
     setIsThimbleOpen(false)
     introResolveRef.current?.()
@@ -1212,6 +1251,14 @@ function App() {
   const canSpeak = openingDone && !!sessionId && !zoom.resolved && !meetingOver
   // Speaking to the room is always on screen in the call's side panel, so a
   // first-time player never has to find it. Typing unmutes you.
+  const missionProgress: MissionProgress = {
+    intro: introSent,
+    stepIn: steppedIn,
+    agree: zoom.resolved,
+    dana: danaSatisfied || danaThread.filter((m) => m.role === 'you').length >= DANA_UPDATE_MAX_MESSAGES,
+  }
+  const missionDoneCount = MISSION_GOALS.filter((g) => missionProgress[g.id]).length
+
   const roomComposer = (
     <div className="team-composer room-composer">
       <input
@@ -1392,12 +1439,7 @@ function App() {
 
             <section className="home-panel">
               <div className="home-label">Your mission</div>
-              <ul className="home-objectives">
-                <li>Introduce yourself to the team</li>
-                <li>Step in when the room goes quiet</li>
-                <li>Help the team agree on a way forward</li>
-                <li>Tell Dana how it went</li>
-              </ul>
+              <MissionList className="home-objectives" />
             </section>
 
             <section className="home-panel">
@@ -1667,6 +1709,7 @@ function App() {
                             ? "You stepped in when the room went quiet, the team landed on a plan, and Dana's up to date."
                             : "The team didn't settle it this time, but Dana knows where things stand and what happens next."}
                         </p>
+                        <MissionList className="mission-list end" done={missionProgress} />
                         <button onClick={() => window.location.reload()}>Play again</button>
                       </div>
                     ) : (
@@ -1732,6 +1775,13 @@ function App() {
                 <>
                   <div className="call2-panel-head">People</div>
                   <div className="call2-scroll">
+                    <section className="call2-mission" aria-label="Your mission">
+                      <div className="call2-mission-head">
+                        <span>Your mission</span>
+                        <span>{missionDoneCount} of {MISSION_GOALS.length}</span>
+                      </div>
+                      <MissionList className="mission-list" done={missionProgress} />
+                    </section>
                     <div className="call2-group">In this meeting ({NPC_ORDER.length + 2 + (danaInCall ? 1 : 0)})</div>
                     <div className="call2-row self">
                       <div className="call2-av" style={{ background: speakerColor('You') }}><Avatar name="You" bg={speakerColor('You')} /></div>
