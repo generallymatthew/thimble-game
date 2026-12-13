@@ -19,6 +19,11 @@ works without bringing their own conflict to it.
   listening on http://localhost:8787
 - The server needs `GCP_PROJECT_ID` and `GCP_LOCATION` set, plus Google Cloud
   credentials on the machine.
+- To play on your phone over home Wi-Fi: start the server as above, start the
+  client with `cd client && npm run dev -- --host`, and open the "Network"
+  address Vite prints (like http://192.168.1.20:5173) on the phone. The
+  client calls the server at the same address on port 8787. If the Mac asks
+  whether node may accept incoming connections, allow it.
 
 ## The meeting, as it plays now
 

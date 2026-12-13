@@ -6,8 +6,11 @@ import { TICKET, RECORDING_SCRIPT, CONSTRAINT_TO_NPC, PEOPLE } from './content'
 
 // The game's server. In dev it runs on its own port; in production it serves
 // these pages too, so API calls go to the same address. VITE_API_BASE
-// overrides either.
-const API_BASE: string = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? 'http://localhost:8787' : '')
+// overrides either. In dev the server is on the same machine as the page, so
+// a phone on the same Wi-Fi (npm run dev -- --host) reaches it at the
+// laptop's address instead of its own localhost.
+const API_BASE: string =
+  import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? `http://${window.location.hostname}:8787` : '')
 
 // The right-hand Thimble column is switched off for now; Thimble is reached
 // from the button in the call stage instead.
