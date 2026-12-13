@@ -3913,3 +3913,30 @@ body {
     animation: none;
   }
 }
+
+/* Game complete: the way to the real app sits beside Play again. */
+.call2-end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+
+.call2-end-link {
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 2px solid #F3829A;
+  color: #F6F1E7;
+  font: 800 15px 'Manrope', sans-serif;
+  text-decoration: none;
+}
+
+.call2-end-link:hover {
+  background: rgba(243, 130, 154, 0.12);
+}
+
+.call2-end-link:focus-visible {
+  outline: 2px solid #E9B949;
+  outline-offset: 3px;
+}

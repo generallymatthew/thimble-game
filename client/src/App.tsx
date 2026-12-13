@@ -173,6 +173,11 @@ type MissionProgress = Record<MissionGoalId, boolean>
 
 const DANA_UPDATE_MAX_MESSAGES = 3
 
+// The real Thimble app this game emulates, linked from the Game complete card.
+// STATUS.md plans talk.withthimble.com and manage.withthimble.com for the app;
+// switch to one of those once it's live.
+const THIMBLE_APP_URL = 'https://withthimble.com'
+
 function MissionList({ done, className }: { done?: MissionProgress; className: string }) {
   return (
     <ul className={className}>
@@ -1721,7 +1726,12 @@ function App() {
                             : "The team didn't settle it this time, but Dana knows where things stand and what happens next."}
                         </p>
                         <MissionList className="mission-list end" done={missionProgress} />
-                        <button onClick={() => window.location.reload()}>Play again</button>
+                        <div className="call2-end-actions">
+                          <a className="call2-end-link" href={THIMBLE_APP_URL} target="_blank" rel="noopener noreferrer">
+                            Try the real Thimble
+                          </a>
+                          <button onClick={() => window.location.reload()}>Play again</button>
+                        </div>
                       </div>
                     ) : (
                       <div className="call2-end-card">

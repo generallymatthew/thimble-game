@@ -429,7 +429,9 @@ supportive manager (casual, 1 to 3 short sentences):
 ## 9. Game complete
 
 When Dana wraps up, the thread footer reads "Dana's up to date." and the
-stage shows a **Game complete** badge with **Play again** (reloads the game):
+stage shows a **Game complete** badge, your mission with each goal you did
+ticked, **Try the real Thimble** (opens withthimble.com in a new tab) and
+**Play again** (reloads the game):
 
 - Team agreed: **The team found a way forward**. "You stepped in when the room
   went quiet, the team landed on a plan, and Dana's up to date."

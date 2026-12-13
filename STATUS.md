@@ -53,7 +53,8 @@ works without bringing their own conflict to it.
    transcript doesn't show. If you leave before Dana does, her thread opens
    with a different message (no "sorry to drop off"), and her replies know
    you left first. Once she has the picture, or after three
-   messages, the stage shows "Game complete" with Play again.
+   messages, the stage shows "Game complete" with your mission, Try the
+   real Thimble (withthimble.com, new tab) and Play again.
 
 The full flow, every scripted line and screenshots of each screen are in
 `GAME_FLOW.md` (images in `docs/screens/`).
