@@ -1372,8 +1372,8 @@ function App() {
           <div className="home-glow" aria-hidden="true" />
           <div className="home-card">
             <div className="home-brand">
+              <span className="home-brand-top">Game with</span>
               <img src="/thimble-wordmark-white.svg" alt="Thimble" className="home-wordmark" />
-              <span className="home-badge">Game</span>
             </div>
 
             <div className="home-hero">

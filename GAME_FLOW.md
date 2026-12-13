@@ -35,7 +35,7 @@ Where the script lives in the code:
 
 ## 1. Home screen
 
-- Logo: Thimble wordmark, with a "Game" badge
+- Logo: "Game with" in small text over the Thimble wordmark, left-aligned
 - Level label: Level 1 · Your first meeting
 - Headline: **Get your new team through a tense meeting**
 - Intro: You're the new project lead, sitting in on the team's Q4 roadmap

@@ -3100,30 +3100,26 @@ body {
 .home-card > :nth-child(6) { animation-delay: 400ms; }
 .home-card > :nth-child(7) { animation-delay: 480ms; }
 
+/* The game's logo: "Game with" in small text, left-aligned over the wordmark. */
 .home-brand {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   margin-bottom: 28px;
+}
+
+.home-brand-top {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: rgba(246, 241, 231, 0.6);
 }
 
 .home-wordmark {
   height: 34px;
   width: auto;
   display: block;
-}
-
-.home-badge {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #17372E;
-  background: #E9B949;
-  padding: 4px 9px;
-  border-radius: 6px;
-  transform: rotate(-4deg);
-  box-shadow: 0 3px 0 #B8902F;
 }
 
 .home-hero {
