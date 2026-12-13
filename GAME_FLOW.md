@@ -43,18 +43,28 @@ Where the script lives in the code:
   mean days, your manager drops off the call, and the room goes quiet. When it
   stalls, it's up to you to help them get unstuck.
 
-**Your mission** (checkboxes that tick off during play; see below)
+**Your mission** (graded at the end; see below)
 
 - Introduce yourself to the team
 - Step in when the room goes quiet
 - Help the team agree on a way forward
 - Tell Dana how it went
 
-What ticks each goal, in order: pressing **Send to the call** on Thimble's
-suggested intro; your first message to the room after Dana leaves; the judge
-marking the team as agreed; Dana having the picture, or three messages to her.
-During the call the list sits at the top of the People panel ("Your mission",
-with a count such as 2 of 4), and the Game complete card shows it too.
+During the call the list sits at the top of the People panel under "Your
+mission", with the goal you're on marked and the ones behind you muted. A goal
+is behind you once you send your intro; send your first message to the room
+after Dana leaves; the judge marks the team as agreed; Dana has the picture,
+or you've sent her three messages. There are no grades until the end.
+
+How each goal is graded at Game complete (Strong, Solid or Getting there, or
+Not yet if you didn't get to it, each with one line on why):
+
+| Goal | Strong | Solid | Getting there |
+|---|---|---|---|
+| Introduce yourself | Your own words, a peer there to listen and help | Clear and friendly, or Thimble's suggestion unchanged | Takes charge, judges the team, or says little |
+| Step in | First lines name the real problem, side with no one, draw Theo in | Calm and constructive but generic, or leaves someone out | Takes a side, blames, lectures, or uses facts you hadn't learned |
+| Help the team agree | All three parts of the plan, all three on board, no blame, about four messages or fewer | Agreed, but slowly or after a misstep | The team didn't agree |
+| Tell Dana | Matches the call, who does what by when, honest about what's open | Accurate, but Dana had to dig | Vague, or claims the transcript doesn't show |
 
 **The team**
 
@@ -148,10 +158,12 @@ the stage and Thimble's button moves to the top-right corner:
 intro." Thimble's chat opens:
 
 > **Thimble (private):** It's your turn to introduce yourself. Here's an
-> intro you could use. Hit Send to the call and the team hears it.
+> intro you could use. Change it to sound like you, then Send to the call
+> and the team hears it.
 
-Below it, a "Suggested intro · the whole team will hear this" card with a
-**Send to the call** button. Thimble's own reply box is separate: "Ask
+Below it, a "Suggested intro · edit it if you like · the whole team will hear
+this" card: the intro in a box you can edit, and a **Send to the call**
+button. Thimble's own reply box is separate: "Ask
 privately…" with an **Ask Thimble** button. When
 you send it, it plays as your caption:
 
@@ -429,8 +441,9 @@ supportive manager (casual, 1 to 3 short sentences):
 ## 9. Game complete
 
 When Dana wraps up, the thread footer reads "Dana's up to date." and the
-stage shows a **Game complete** badge, your mission with each goal you did
-ticked, **Try the real Thimble** (opens withthimble.com in a new tab) and
+stage shows a **Game complete** badge, your debrief (each goal with its grade
+and a line on why; "Writing your debrief…" while it loads), **Try the real
+Thimble** (opens withthimble.com in a new tab) and
 **Play again** (reloads the game):
 
 - Team agreed: **The team found a way forward**. "You stepped in when the room
@@ -448,7 +461,6 @@ ticked, **Try the real Thimble** (opens withthimble.com in a new tab) and
   home screen mission says to step in. Decide which framing to keep.
 - The agenda line ("get the roadmap sprint back on track") doesn't match
   Priya's goal ("review the Q4 roadmap").
-- Thimble says "Hit Send" but the button reads "Send to the call".
 - Nothing tells the player to unmute to speak.
 - The takeover says Marcus and Theo are talking about "that feature", but
   their side chat is a database migration.

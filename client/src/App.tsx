@@ -157,19 +157,31 @@ const DANA_DM_YOU_LEFT_FIRST = [
   "hey, saw you left the call before the team wrapped up. how do you think it went? let me know where things stand on points and dates.",
 ]
 
-// The mission on the home screen. Each goal ticks off during play:
-// - intro: you press Send to the call on Thimble's suggested intro.
-// - stepIn: your first message to the room after Dana leaves.
+// The mission on the home screen. During the call the People panel shows
+// which goal you're on; a goal is behind you once:
+// - intro: you send your intro (Thimble's suggestion, edited or not).
+// - step_in: your first message to the room after Dana leaves.
 // - agree: the judge marks the team as agreed (zoom.resolved).
 // - dana: Dana has the picture, or you've sent her three messages.
+// At the end, the server grades how well you did each one (see
+// server/src/prompts/missionDebrief.ts) and the Game complete card shows it.
 const MISSION_GOALS = [
   { id: 'intro', label: 'Introduce yourself to the team' },
-  { id: 'stepIn', label: 'Step in when the room goes quiet' },
+  { id: 'step_in', label: 'Step in when the room goes quiet' },
   { id: 'agree', label: 'Help the team agree on a way forward' },
   { id: 'dana', label: 'Tell Dana how it went' },
 ] as const
 type MissionGoalId = (typeof MISSION_GOALS)[number]['id']
 type MissionProgress = Record<MissionGoalId, boolean>
+type MissionLevel = 'not_done' | 'getting_there' | 'solid' | 'strong'
+type MissionDebrief = Record<MissionGoalId, { level: MissionLevel; reason: string }>
+
+const MISSION_LEVEL_LABEL: Record<MissionLevel, string> = {
+  not_done: 'Not yet',
+  getting_there: 'Getting there',
+  solid: 'Solid',
+  strong: 'Strong',
+}
 
 const DANA_UPDATE_MAX_MESSAGES = 3
 
@@ -178,15 +190,40 @@ const DANA_UPDATE_MAX_MESSAGES = 3
 // switch to one of those once it's live.
 const THIMBLE_APP_URL = 'https://withthimble.com'
 
-function MissionList({ done, className }: { done?: MissionProgress; className: string }) {
+// The four goals. With progress, the goal you're on is marked and the ones
+// behind you are muted: no grades until the end.
+function MissionList({ progress, className }: { progress?: MissionProgress; className: string }) {
+  const current = progress ? MISSION_GOALS.find((g) => !progress[g.id])?.id : undefined
   return (
     <ul className={className}>
       {MISSION_GOALS.map((goal) => {
-        const isDone = !!done?.[goal.id]
+        const state = !progress ? undefined : goal.id === current ? 'current' : progress[goal.id] ? 'behind' : undefined
         return (
-          <li key={goal.id} className={isDone ? 'done' : undefined}>
-            <span className="sr-only">{isDone ? 'Done: ' : 'To do: '}</span>
+          <li key={goal.id} className={state} aria-current={state === 'current' ? 'step' : undefined}>
+            {state === 'current' && <span className="sr-only">Now: </span>}
             {goal.label}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+// The end-of-game debrief: each goal with how well you did it, and why.
+function MissionDebriefList({ debrief }: { debrief: MissionDebrief }) {
+  return (
+    <ul className="mission-debrief">
+      {MISSION_GOALS.map((goal) => {
+        const graded = debrief[goal.id]
+        if (!graded) return null
+        const { level, reason } = graded
+        return (
+          <li key={goal.id}>
+            <div className="mission-debrief-head">
+              <strong>{goal.label}</strong>
+              <span className={`mission-level level-${level}`}>{MISSION_LEVEL_LABEL[level]}</span>
+            </div>
+            {reason && <p>{reason}</p>}
           </li>
         )
       })}
@@ -479,6 +516,11 @@ function App() {
   const [danaDmUnread, setDanaDmUnread] = useState(false)
   // Mission progress that no other state already records.
   const [introSent, setIntroSent] = useState(false)
+  // Thimble's suggested intro, which you can edit before sending.
+  const [introDraft, setIntroDraft] = useState('')
+  const introSaidRef = useRef<string | null>(null)
+  const [debrief, setDebrief] = useState<MissionDebrief | null>(null)
+  const [debriefStatus, setDebriefStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [steppedIn, setSteppedIn] = useState(false)
   const danaLeftRef = useRef(false)
   // Whether Dana dropped off the call before you left it. Her first message
@@ -571,6 +613,27 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoom.resolved])
 
+  // Game complete: fetch the graded debrief once.
+  useEffect(() => {
+    if (!danaSatisfied || !sessionId || debrief || debriefStatus !== 'idle') return
+    setDebriefStatus('loading')
+    fetch(`${API_BASE}/api/zoom/${sessionId}/debrief`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript: zoom.transcript }),
+    })
+      .then((r) => {
+        if (!r.ok) throw new Error(`debrief ${r.status}`)
+        return r.json()
+      })
+      .then((data: { debrief: MissionDebrief }) => {
+        setDebrief(data.debrief)
+        setDebriefStatus('idle')
+      })
+      .catch(() => setDebriefStatus('error'))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [danaSatisfied, sessionId])
+
   useEffect(() => {
     danaScrollRef.current?.scrollTo({ top: danaScrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [danaThread, danaUpdateSending, panelDm])
@@ -647,13 +710,17 @@ function App() {
           await new Promise<void>((resolve) => {
             introResolveRef.current = resolve
             setIntroSuggestion(line.text)
-            thimbleSays("It's your turn to introduce yourself. Here's an intro you could use. Hit Send to the call and the team hears it.")
+            setIntroDraft(line.text)
+            thimbleSays("It's your turn to introduce yourself. Here's an intro you could use. Change it to sound like you, then Send to the call and the team hears it.")
             openThimble()
           })
-          setLiveCaption(line)
-          await sleep(readingTime(line.text))
+          // Leaving the call also releases this wait: don't speak the intro then.
+          if (leftCallRef.current) break
+          const said = { ...line, text: introSaidRef.current ?? line.text }
+          setLiveCaption(said)
+          await sleep(readingTime(said.text))
           setLiveCaption(null)
-          append(line)
+          append(said)
           continue
         }
         // Thimble is private to the player: its lines skip the call entirely.
@@ -1139,9 +1206,17 @@ function App() {
       )}
       {introSuggestion && (
         <div className="thimble-suggestion">
-          <div className="thimble-suggestion-label">Suggested intro · the whole team will hear this</div>
-          <p>{introSuggestion}</p>
-          <button onClick={sendIntro}>Send to the call</button>
+          <label className="thimble-suggestion-label" htmlFor="intro-draft">
+            Suggested intro · edit it if you like · the whole team will hear this
+          </label>
+          <textarea
+            id="intro-draft"
+            value={introDraft}
+            onChange={(e) => setIntroDraft(e.target.value)}
+            rows={4}
+            maxLength={600}
+          />
+          <button onClick={sendIntro} disabled={!introDraft.trim()}>Send to the call</button>
         </div>
       )}
     </div>
@@ -1171,6 +1246,17 @@ function App() {
   }
 
   function sendIntro() {
+    const text = introDraft.trim() || introSuggestion
+    if (!text) return
+    introSaidRef.current = text
+    // The server keeps your words for the judge and the debrief.
+    if (sessionId) {
+      fetch(`${API_BASE}/api/zoom/${sessionId}/intro`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      }).catch(() => {})
+    }
     setIntroSent(true)
     setIntroSuggestion(null)
     setIsThimbleOpen(false)
@@ -1269,11 +1355,10 @@ function App() {
   // first-time player never has to find it. Typing unmutes you.
   const missionProgress: MissionProgress = {
     intro: introSent,
-    stepIn: steppedIn,
+    step_in: steppedIn,
     agree: zoom.resolved,
     dana: danaSatisfied || danaThread.filter((m) => m.role === 'you').length >= DANA_UPDATE_MAX_MESSAGES,
   }
-  const missionDoneCount = MISSION_GOALS.filter((g) => missionProgress[g.id]).length
 
   const roomComposer = (
     <div className="team-composer room-composer">
@@ -1725,7 +1810,16 @@ function App() {
                             ? "You stepped in when the room went quiet, the team landed on a plan, and Dana's up to date."
                             : "The team didn't settle it this time, but Dana knows where things stand and what happens next."}
                         </p>
-                        <MissionList className="mission-list end" done={missionProgress} />
+                        {debrief ? (
+                          <MissionDebriefList debrief={debrief} />
+                        ) : debriefStatus === 'error' ? (
+                          <>
+                            <MissionList className="mission-list end" />
+                            <p className="mission-debrief-note">Your debrief didn't load this time.</p>
+                          </>
+                        ) : (
+                          <p className="mission-debrief-note" aria-live="polite">Writing your debrief…</p>
+                        )}
                         <div className="call2-end-actions">
                           <a className="call2-end-link" href={THIMBLE_APP_URL} target="_blank" rel="noopener noreferrer">
                             Try the real Thimble
@@ -1797,11 +1891,8 @@ function App() {
                   <div className="call2-panel-head">People</div>
                   <div className="call2-scroll">
                     <section className="call2-mission" aria-label="Your mission">
-                      <div className="call2-mission-head">
-                        <span>Your mission</span>
-                        <span>{missionDoneCount} of {MISSION_GOALS.length}</span>
-                      </div>
-                      <MissionList className="mission-list" done={missionProgress} />
+                      <div className="call2-mission-head">Your mission</div>
+                      <MissionList className="mission-list" progress={missionProgress} />
                     </section>
                     <div className="call2-group">In this meeting ({NPC_ORDER.length + 2 + (danaInCall ? 1 : 0)})</div>
                     <div className="call2-row self">

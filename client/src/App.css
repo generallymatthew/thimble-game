@@ -3211,20 +3211,6 @@ body {
   border-radius: 5px;
 }
 
-/* A goal you've done: a filled, ticked box. Shared with the call's mission list. */
-.home-objectives li.done::before,
-.mission-list li.done::before {
-  content: '✓';
-  display: grid;
-  place-items: center;
-  border-color: #E9B949;
-  background: #E9B949;
-  color: #17372E;
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 1;
-}
-
 .home-cast {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -3828,8 +3814,8 @@ body {
   }
 }
 
-/* Your mission, at the top of the People panel and on the Game complete card.
-   Each goal ticks off as you do it. */
+/* Your mission, at the top of the People panel: the goal you're on is
+   marked, the ones behind you are muted. No grades until the end. */
 .call2-mission {
   margin: 2px 0 8px;
   padding: 10px 12px 12px;
@@ -3838,22 +3824,12 @@ body {
 }
 
 .call2-mission-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
   margin-bottom: 8px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #E9B949;
-}
-
-.call2-mission-head span + span {
-  color: rgba(246, 241, 231, 0.55);
-  letter-spacing: 0;
-  text-transform: none;
-  font-weight: 600;
 }
 
 .mission-list {
@@ -3876,42 +3852,145 @@ body {
 
 .mission-list li::before {
   content: '';
-  width: 14px;
-  height: 14px;
+  width: 8px;
+  height: 8px;
   flex: none;
+  margin: 0 3px;
   border: 2px solid rgba(246, 241, 231, 0.4);
-  border-radius: 4px;
-  transition: background 200ms ease, border-color 200ms ease;
+  border-radius: 50%;
+  transition: background 200ms ease, border-color 200ms ease, transform 200ms ease;
 }
 
-.mission-list li.done {
+.mission-list li.behind {
+  color: rgba(246, 241, 231, 0.45);
+}
+
+.mission-list li.behind::before {
+  border-color: rgba(246, 241, 231, 0.3);
+  background: rgba(246, 241, 231, 0.3);
+}
+
+.mission-list li.current {
   color: #F6F1E7;
+  font-weight: 800;
 }
 
-.mission-list li.done::before {
-  animation: mission-tick 320ms ease-out both;
+.mission-list li.current::before {
+  border-color: #E9B949;
+  background: #E9B949;
+  transform: scale(1.25);
 }
 
-/* On the Game complete card: left-aligned inside the centred card. */
+/* On the Game complete card, if the debrief didn't load. */
 .mission-list.end {
   display: inline-grid;
   text-align: left;
-  margin: 0 0 20px;
+  margin: 0 0 8px;
   font-size: 14px;
 }
 
-@keyframes mission-tick {
-  0% { transform: scale(0.6); }
-  60% { transform: scale(1.15); }
-  100% { transform: scale(1); }
+/* The end-of-game debrief: each goal, how well you did it, and why. */
+.mission-debrief {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+}
+
+.mission-debrief li {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(246, 241, 231, 0.06);
+}
+
+.mission-debrief-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.mission-debrief-head strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.call2-end-card .mission-debrief p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mission-level {
+  flex: none;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.mission-level.level-strong {
+  background: #E9B949;
+  color: #17372E;
+}
+
+.mission-level.level-solid {
+  background: rgba(233, 185, 73, 0.22);
+  color: #E9B949;
+}
+
+.mission-level.level-getting_there {
+  background: rgba(243, 130, 154, 0.18);
+  color: #F3829A;
+}
+
+.mission-level.level-not_done {
+  background: rgba(246, 241, 231, 0.1);
+  color: rgba(246, 241, 231, 0.6);
+}
+
+.call2-end-card .mission-debrief-note {
+  font-size: 13px;
+  color: rgba(246, 241, 231, 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mission-list li::before,
-  .mission-list li.done::before {
+  .mission-list li::before {
     transition: none;
-    animation: none;
   }
+}
+
+/* Thimble's suggested intro is editable before you send it. */
+.thimble-suggestion textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 6px 0 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(23, 55, 46, 0.2);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #17372E;
+  background: #FFFFFF;
+  resize: vertical;
+}
+
+.thimble-suggestion textarea:focus-visible {
+  outline: 2px solid #E9B949;
+  outline-offset: 1px;
+}
+
+.thimble-suggestion button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Game complete: the way to the real app sits beside Play again. */

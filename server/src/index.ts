@@ -32,6 +32,13 @@ import {
   PLAYER_LEFT_FIRST_NOTE,
   type DanaUpdateTurn,
 } from "./prompts/danaUpdate.js";
+import {
+  MISSION_DEBRIEF_SYSTEM_PROMPT_TEMPLATE,
+  MISSION_DEBRIEF_RESPONSE_SCHEMA,
+  type MissionDebrief,
+  type MissionGoalId,
+  type MissionLevel,
+} from "./prompts/missionDebrief.js";
 
 const app = express();
 // Render (and most hosts) sit behind one proxy; trust it so req.ip is the
@@ -118,8 +125,30 @@ interface RetroState {
   danaReply: string | null;
 }
 
+// What the judge saw on each of your messages to the room, kept for the
+// end-of-game debrief.
+interface MissionTurn {
+  text: string;
+  namesStructuralCause: boolean;
+  blamesIndividual: boolean;
+  leakedUnearnedInfo: boolean;
+  tensionAfter: number;
+  resolvedAfter: boolean;
+}
+
+interface MissionRecord {
+  // Your intro as you sent it, or null if you never sent one.
+  intro: string | null;
+  turns: MissionTurn[];
+  debrief: MissionDebrief | null;
+}
+
+// The intro Thimble suggests, as scripted in the opening.
+const SCRIPTED_INTRO = ZOOM_OPENING_SCRIPT.find((l) => l.event === "your_intro")?.text ?? "";
+
 interface Session {
   npcs: Record<string, NpcState>;
+  mission: MissionRecord;
   unlockedConstraints: Set<string>;
   zoom: ZoomState;
   retro: RetroState;
@@ -149,6 +178,7 @@ app.post("/api/session", (_req, res) => {
     zoom: { started: false, tension: 60, resolved: false, transcript: [], room: freshRoom() },
     retro: { phase: "not_started", tension: 60, resolved: false, transcript: [], danaReply: null },
     danaThread: [],
+    mission: { intro: null, turns: [], debrief: null },
   });
 
   res.json({
@@ -390,7 +420,150 @@ app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
     );
     if (resolved) zoom.resolved = true;
 
+    session.mission.turns.push({
+      text: playerMessage,
+      namesStructuralCause: !!verdict.names_structural_cause,
+      blamesIndividual: !!verdict.blames_individual,
+      leakedUnearnedInfo: !!verdict.leaked_unearned_info,
+      tensionAfter: zoom.tension,
+      resolvedAfter: zoom.resolved,
+    });
+
     res.json({ verdict, zoom: session.zoom });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
+  }
+});
+
+// Your intro, as you sent it (you can edit Thimble's suggestion). The call
+// transcript gets your words in place of the scripted line.
+app.post("/api/zoom/:sessionId/intro", (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+  const text: string = typeof req.body.text === "string" ? req.body.text.trim().slice(0, 600) : "";
+  if (!text) {
+    res.status(400).json({ error: "text is required" });
+    return;
+  }
+  session.mission.intro = text;
+  const line = session.zoom.transcript.find((l) => l.speaker === "You" && l.text === SCRIPTED_INTRO);
+  if (line) line.text = text;
+  res.json({ ok: true });
+});
+
+const LEVEL_RANK: Record<MissionLevel, number> = { not_done: 0, getting_there: 1, solid: 2, strong: 3 };
+const capLevel = (level: MissionLevel, max: MissionLevel): MissionLevel =>
+  LEVEL_RANK[level] > LEVEL_RANK[max] ? max : level;
+
+// The facts the debrief grades from, worked out here so the model doesn't
+// have to count.
+function describeMission(session: Session): string {
+  const { intro, turns } = session.mission;
+  const yesNo = (b: boolean) => (b ? "yes" : "no");
+  const room = session.zoom.room;
+  const agreedAt = turns.findIndex((t) => t.resolvedAfter);
+  const lowest = turns.reduce((m, t) => Math.min(m, t.tensionAfter), 60);
+  const lines = [
+    intro === null
+      ? "- Intro: never sent."
+      : `- Intro as sent: "${intro}" (${intro === SCRIPTED_INTRO ? "Thimble's suggestion, unchanged" : "edited or written by the player"}).`,
+    `- Messages to the room: ${turns.length}.`,
+    ...turns.slice(0, 3).map(
+      (t, i) =>
+        `  - Message ${i + 1}: "${t.text.slice(0, 400)}" (names the real problem: ${yesNo(t.namesStructuralCause)}; blames someone: ${yesNo(t.blamesIndividual)}; uses facts not yet learned: ${yesNo(t.leakedUnearnedInfo)})`
+    ),
+    `- The team agreed: ${session.zoom.resolved ? `yes, after message ${agreedAt + 1}` : "no"}.`,
+    `- Times the player blamed someone: ${turns.filter((t) => t.blamesIndividual).length}. Times they used facts not yet learned: ${turns.filter((t) => t.leakedUnearnedInfo).length}.`,
+    `- Room tension (0 to 100, started at 60): lowest ${lowest}, at the end ${session.zoom.tension}.`,
+    `- The plan covered: something for leadership with a when: ${yesNo(room.covered.leadership_date)}; a range or forecast, not a promise: ${yesNo(room.covered.range_not_promise)}; a part for Theo: ${yesNo(room.covered.theo_role)}.`,
+    `- Where people ended up: Priya ${room.stance.priya}, Marcus ${room.stance.marcus}, Theo ${room.stance.theo}.`,
+    `- Learned in private messages before or during the call: ${session.unlockedConstraints.size ? [...session.unlockedConstraints].join(", ") : "nothing"}.`,
+    `- Messages the player sent Dana: ${session.danaThread.filter((m) => m.role === "you").length}.`,
+  ];
+  return lines.join("\n");
+}
+
+// End of game: how well you did each goal, with a line on why. Graded once
+// and kept, so a reload of the card doesn't grade again.
+app.post("/api/zoom/:sessionId/debrief", async (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+  if (session.mission.debrief) {
+    res.json({ debrief: session.mission.debrief });
+    return;
+  }
+
+  const clientTranscript: { speaker: string; text: string }[] = Array.isArray(req.body.transcript)
+    ? req.body.transcript.slice(-120)
+    : [];
+  const lines = clientTranscript.length > 0 ? clientTranscript : session.zoom.transcript;
+  const transcript = lines
+    .filter((l) => typeof l?.speaker === "string" && typeof l?.text === "string" && l.speaker !== "Thimble")
+    .map((l) => `${l.speaker}: ${l.text.slice(0, 600)}`)
+    .join("\n");
+  const danaThread =
+    session.danaThread.map((m) => `${m.role === "you" ? "You" : "Dana"}: ${m.text}`).join("\n") || "(none)";
+
+  const systemPrompt = MISSION_DEBRIEF_SYSTEM_PROMPT_TEMPLATE.replace("{{facts}}", describeMission(session))
+    .replace("{{transcript}}", transcript || "(nothing recorded)")
+    .replace("{{dana_thread}}", danaThread);
+
+  try {
+    const response = await ai.models.generateContent({
+      model: NPC_MODEL,
+      contents: [{ role: "user", parts: [{ text: "Write the debrief." }] }],
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1024,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseSchema: MISSION_DEBRIEF_RESPONSE_SCHEMA,
+      },
+    });
+    const raw = JSON.parse(response.text ?? "{}") as Partial<MissionDebrief>;
+    const { intro, turns } = session.mission;
+    const firstTurns = turns.slice(0, 3);
+    const done: Record<MissionGoalId, boolean> = {
+      intro: intro !== null,
+      step_in: turns.length > 0,
+      agree: turns.length > 0,
+      dana: session.danaThread.some((m) => m.role === "you"),
+    };
+    // Ceilings the facts set, whatever the model says.
+    const ceiling: Record<MissionGoalId, MissionLevel> = {
+      intro: "strong",
+      step_in: firstTurns.some((t) => t.blamesIndividual || t.leakedUnearnedInfo) ? "solid" : "strong",
+      agree: !session.zoom.resolved
+        ? "getting_there"
+        : turns.some((t) => t.blamesIndividual || t.leakedUnearnedInfo)
+          ? "solid"
+          : "strong",
+      dana: "strong",
+    };
+    const notDoneReason: Record<MissionGoalId, string> = {
+      intro: "You didn't get to introduce yourself this time.",
+      step_in: "You didn't speak to the room this time, so the team stayed stuck.",
+      agree: "You didn't speak to the room this time, so the team stayed stuck.",
+      dana: "You didn't send Dana an update this time.",
+    };
+    const goals: MissionGoalId[] = ["intro", "step_in", "agree", "dana"];
+    const debrief = Object.fromEntries(
+      goals.map((id) => {
+        if (!done[id]) return [id, { level: "not_done" as MissionLevel, reason: notDoneReason[id] }];
+        const g = raw[id];
+        const level: MissionLevel = g && g.level in LEVEL_RANK && g.level !== "not_done" ? g.level : "solid";
+        return [id, { level: capLevel(level, ceiling[id]), reason: (g?.reason ?? "").replace(/\s*—\s*/g, ", ").trim() }];
+      })
+    ) as MissionDebrief;
+    session.mission.debrief = debrief;
+    res.json({ debrief });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });

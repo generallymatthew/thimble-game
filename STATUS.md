@@ -31,8 +31,8 @@ works without bringing their own conflict to it.
    Manager / Scrum Master) starts.
 3. **Intros.** Priya, Marcus, Theo and Dana introduce themselves in turn, each
    handing over to the next. Priya then calls on you. The call pauses, Thimble
-   suggests an intro, and one tap on "Send to the call" shows it as your
-   caption.
+   suggests an intro you can edit or rewrite, and "Send to the call" shows
+   your words as your caption.
 4. **The argument.** Priya raises saved filters on the reports dashboard and
    asks Theo for story points. Theo says two, Priya turns that into two days,
    Marcus pushes back that points are a relative size, not time.
@@ -68,10 +68,19 @@ The full flow, every scripted line and screenshots of each screen are in
   centred caption. Thimble's button floats in the corner of the stage, and its
   messages peek out to the left of it.
 - The People panel starts with **Your mission**, the home screen's four
-  goals, which tick off as you play: Send to the call on Thimble's suggested
-  intro; your first message to the room after Dana leaves; the judge marking
-  the team as agreed; and Dana having the picture, or three messages to her.
-  The Game complete card shows the same list.
+  goals, with the one you're on marked and the ones behind you muted. A goal
+  is behind you once you send your intro; send your first message to the room
+  after Dana leaves; the judge marks the team as agreed; and Dana has the
+  picture, or you've sent her three messages. No grades during the call.
+- **Graded debrief.** At Game complete the server grades how well you did
+  each goal (`/api/zoom/:id/debrief`, prompt in
+  `server/src/prompts/missionDebrief.ts`): Strong, Solid, Getting there, or
+  Not yet, each with one line on why. It grades from what the judge recorded
+  on each of your messages (naming the real problem, blame, facts you hadn't
+  learned, tension, the three parts of the plan, everyone's stance), your
+  intro, the transcript and your messages to Dana. The server caps levels:
+  if the team didn't agree, Help the team agree can't go above Getting there,
+  and blame or invented facts cap Step in and Help the team agree at Solid.
 - The right-hand panel opens on People. Thimble is listed as the AI meeting
   assistant. Private threads open in the panel, styled like the group chat,
   and can be minimised to a bar under the participant list or closed.
