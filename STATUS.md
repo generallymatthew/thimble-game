@@ -50,7 +50,9 @@ works without bringing their own conflict to it.
    Leave ends the call and opens Dana's thread, which now takes replies. Dana
    (Vertex AI, `/api/zoom/:id/dana-update`) checks your update against the
    transcript: she asks for detail if it's vague and questions claims the
-   transcript doesn't show. Once she has the picture, or after three
+   transcript doesn't show. If you leave before Dana does, her thread opens
+   with a different message (no "sorry to drop off"), and her replies know
+   you left first. Once she has the picture, or after three
    messages, the stage shows "Game complete" with Play again.
 
 The full flow, every scripted line and screenshots of each screen are in
@@ -80,7 +82,6 @@ The full flow, every scripted line and screenshots of each screen are in
   call transcript), the PLAT-4521 ticket, the recording (now "Last sprint
   review") and the Who's who page were moved to the story points story.
   Typechecks pass, but none of it has been tried in a running game yet.
-- **Leaving before Dana does** still shows her "sorry to drop off" message.
 - **The retro scene** still uses the old call layout.
 - **Unused styles:** `.message-toast` and `.onboarding-rules` in `App.css`.
 

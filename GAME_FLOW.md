@@ -201,12 +201,18 @@ you send it, it plays as your caption:
 Dana moves to "Left the meeting" in the People list, marked "sent you a
 message", with a preview and an Open link. Her private thread:
 
-> **Dana:** hey, sorry to drop off. i am sensing a little tension in the room, which is not surpuring, last sprint was stressful and there was a lot of pressure put on this team from leadership, they are a good team. I know you are used to handling these types of team dynamics, would you mind seeing if you can help resolve this issue. Please update me when you have made progress.
+> **Dana:** hey, sorry to drop off. that's the tension I wanted you to see.
 > Priya wants dates, Marcus won't turn points into days, and Theo's gone quiet.
 >
 > **Dana:** you're the project lead now, so I need you to step in and help the
 > team work through this. message me once the meeting's over and let me know
 > how it got resolved.
+
+If you leave the call before Dana does, she never drops off, so her thread
+opens with this instead:
+
+> **Dana:** hey, saw you left the call before the team wrapped up. how do you
+> think it went? let me know where things stand on points and dates.
 
 Until you leave the call, her thread's footer says: "Dana is in another
 meeting. Message her once you've left the call."
@@ -442,7 +448,6 @@ stage shows a **Game complete** badge with **Play again** (reloads the game):
   Priya's goal ("review the Q4 roadmap").
 - Thimble says "Hit Send" but the button reads "Send to the call".
 - Nothing tells the player to unmute to speak.
-- If you leave before Dana does, her message still starts "sorry to drop off".
 - The takeover says Marcus and Theo are talking about "that feature", but
   their side chat is a database migration.
 - Theo is "[camera off, no response]", then chats in the side chat.

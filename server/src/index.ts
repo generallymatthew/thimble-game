@@ -28,6 +28,8 @@ import {
   DANA_UPDATE_SYSTEM_PROMPT_TEMPLATE,
   DANA_UPDATE_RESPONSE_SCHEMA,
   DANA_UPDATE_MAX_TURNS,
+  DANA_LEFT_FIRST_NOTE,
+  PLAYER_LEFT_FIRST_NOTE,
   type DanaUpdateTurn,
 } from "./prompts/danaUpdate.js";
 
@@ -427,7 +429,11 @@ app.post("/api/zoom/:sessionId/dana-update", async (req, res) => {
     .map((l) => `${l.speaker}: ${l.text.slice(0, 600)}`)
     .join("\n");
 
+  // The client says whether you left the call before Dana did.
+  const youLeftFirst = req.body.youLeftFirst === true;
+
   const systemPrompt = DANA_UPDATE_SYSTEM_PROMPT_TEMPLATE.replace("{{transcript}}", transcript || "(nothing recorded)")
+    .replace("{{how_the_call_ended}}", youLeftFirst ? PLAYER_LEFT_FIRST_NOTE : DANA_LEFT_FIRST_NOTE)
     .replace(
       "{{resolved_text}}",
       session.zoom.resolved ? "did reach an agreement by the end of the meeting" : "did not clearly reach an agreement"

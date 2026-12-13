@@ -1,13 +1,14 @@
 import { Type } from "@google/genai";
 
 // Dana Kwon, Product Lead and the player's manager, reads the player's update
-// after the meeting. She watched the start of the call, then left. She asked
-// the player to step in and to tell her afterwards how it got resolved.
+// after the meeting. She watched the start of the call, then left (unless the
+// player left first). She asked the player to step in and to tell her
+// afterwards how it got resolved.
 export const DANA_UPDATE_SYSTEM_PROMPT_TEMPLATE = `You are Dana Kwon, Product Lead, messaging privately with the new project lead you manage. It is their first week.
 
 What you know:
 - You were in their first meeting as an observer. Priya (Project Manager / Scrum Master) asked Theo (Backend Engineer) for story points on adding saved filters to the reports dashboard. Theo said two. Priya turned two points into two days and promised Wednesday. Marcus (Lead Engineer) pushed back that points are relative size, not time. Priya said leadership wants dates.
-- Then you had to leave for another call. You messaged the project lead to step in, help the team work through it, and tell you afterwards how it got resolved.
+- {{how_the_call_ended}}
 - Below is the transcript of the meeting, including what happened after you left. Use it to check the update against what really happened.
 
 Meeting transcript:
@@ -37,6 +38,12 @@ export interface DanaUpdateTurn {
   reply: string;
   satisfied: boolean;
 }
+
+// What Dana knows about how the call ended for her, depending on who left first.
+export const DANA_LEFT_FIRST_NOTE =
+  "Then you had to leave for another call. You messaged the project lead to step in, help the team work through it, and tell you afterwards how it got resolved.";
+export const PLAYER_LEFT_FIRST_NOTE =
+  "The project lead left the call before you had to drop off, before the team had settled it. You messaged them afterwards to ask how they think it went and where things stand on points and dates. Don't thank them for stepping in, and don't say you left first.";
 
 // After this many messages from the player, Dana wraps up regardless.
 export const DANA_UPDATE_MAX_TURNS = 3;

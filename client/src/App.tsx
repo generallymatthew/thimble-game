@@ -151,6 +151,12 @@ const DANA_DM = [
   "you're the project lead now, so I need you to step in and help the team work through this. message me once the meeting's over and let me know how it got resolved.",
 ]
 
+// Dana's first message if you leave the call before she does: she never
+// dropped off, so she doesn't apologise for it.
+const DANA_DM_YOU_LEFT_FIRST = [
+  "hey, saw you left the call before the team wrapped up. how do you think it went? let me know where things stand on points and dates.",
+]
+
 // The mission on the home screen. Each goal ticks off during play:
 // - intro: you press Send to the call on Thimble's suggested intro.
 // - stepIn: your first message to the room after Dana leaves.
@@ -470,6 +476,10 @@ function App() {
   const [introSent, setIntroSent] = useState(false)
   const [steppedIn, setSteppedIn] = useState(false)
   const danaLeftRef = useRef(false)
+  // Whether Dana dropped off the call before you left it. Her first message
+  // depends on it.
+  const [danaLeftFirst, setDanaLeftFirst] = useState(false)
+  const danaOpening = danaLeftFirst ? DANA_DM : DANA_DM_YOU_LEFT_FIRST
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isMeetingSideOpen, setIsMeetingSideOpen] = useState(false)
@@ -710,7 +720,7 @@ function App() {
       const res = await fetch(`${API_BASE}/api/zoom/${sessionId}/dana-update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, transcript: zoom.transcript }),
+        body: JSON.stringify({ message: text, transcript: zoom.transcript, youLeftFirst: !danaLeftRef.current }),
       })
       if (!res.ok) throw new Error(await res.text())
       const data: { reply: string; satisfied: boolean } = await res.json()
@@ -729,6 +739,7 @@ function App() {
     setZoom((z) => ({ ...z, transcript: [...z.transcript, line] }))
     if (line.event === 'dana_left') {
       danaLeftRef.current = true
+      setDanaLeftFirst(true)
       setDanaInCall(false)
       setDanaDmArrived(true)
       setDanaDmUnread(true)
@@ -1169,7 +1180,7 @@ function App() {
   function dmLastLine(who: NpcId | 'dana') {
     if (who === 'dana') {
       const last = danaThread[danaThread.length - 1]
-      return last ? `${last.role === 'you' ? 'You: ' : ''}${last.text}` : DANA_DM[DANA_DM.length - 1]
+      return last ? `${last.role === 'you' ? 'You: ' : ''}${last.text}` : danaOpening[danaOpening.length - 1]
     }
     const messages = threads?.[who].messages ?? []
     const last = messages[messages.length - 1]
@@ -1548,7 +1559,7 @@ function App() {
             <span className="dm-name">Dana Kwon</span>
           </header>
           <div className="messages">
-            {DANA_DM.map((text, i) => (
+            {danaOpening.map((text, i) => (
               <div key={i} className="message marcus">
                 <div className="avatar" style={{ background: speakerColor('Dana'), color: '#17372E' }}><Avatar name="Dana" bg={speakerColor('Dana')} /></div>
                 <div className="bubble">{text}</div>
@@ -1868,7 +1879,7 @@ function App() {
                             onClick={() => openPanelDm('dana')}
                             aria-label="Open Dana's message"
                           >
-                            <span className="call2-inline-msg-text">{DANA_DM[0]}</span>
+                            <span className="call2-inline-msg-text">{danaOpening[0]}</span>
                             <span className="call2-inline-msg-open">Open</span>
                           </button>
                         )}
@@ -1951,7 +1962,7 @@ function App() {
                     </div>
                     {(panelDm === 'dana'
                       ? [
-                          ...DANA_DM.map((text) => ({ speaker: 'Dana', text })),
+                          ...danaOpening.map((text) => ({ speaker: 'Dana', text })),
                           ...danaThread.map((m) => ({ speaker: m.role === 'you' ? 'You' : 'Dana', text: m.text })),
                         ]
                       : threads[panelDm].messages.map((m) => ({ speaker: m.role === 'user' ? 'You' : dmName(panelDm), text: m.text }))
