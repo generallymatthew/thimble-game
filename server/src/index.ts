@@ -254,10 +254,15 @@ app.post("/api/npc/:npcId/:sessionId", async (req, res) => {
 
     res.json({ ...turn, thimble });
   } catch (err) {
+    // Drop the unanswered message, so a retry doesn't send it twice in a row.
+    if (npcState.history.at(-1)?.role === "user") npcState.history.pop();
     console.error(err);
     res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
   }
 });
+
+// The people you can message privately during the meeting.
+const MEETING_NPC_IDS = ["priya", "marcus", "devon"] as const;
 
 async function callThimble(
   session: Session,
@@ -265,8 +270,10 @@ async function callThimble(
   lastPlayerEvent: string,
   playerQuestion: string
 ): Promise<ThimbleTurn> {
+  // Only the people in this meeting: the retro scene's cast would pull
+  // Thimble off the story (its prompt says the only people are these).
   const trustScores = Object.fromEntries(
-    Object.entries(session.npcs).map(([id, state]) => [NPCS[id].displayName, state.trustScore])
+    MEETING_NPC_IDS.map((id) => [NPCS[id].displayName, session.npcs[id].trustScore])
   );
   const unlocked = session.unlockedConstraints.size > 0 ? [...session.unlockedConstraints].join(", ") : "none yet";
 
