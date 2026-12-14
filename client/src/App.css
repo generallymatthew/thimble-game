@@ -3543,12 +3543,55 @@ body {
 }
 
 /* Thimble's own composer looks different from the room's, so a private
-   thought isn't sent to the call by mistake. */
-.thimble-panel .composer .thimble-ask-btn,
-.thimble-takeover .composer .thimble-ask-btn {
+   thought isn't sent to the call by mistake: one light box the width of the
+   panel, with a round send arrow inside it. */
+.composer.ask-thimble {
+  position: relative;
+}
+
+.composer.ask-thimble input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 44px 12px 14px;
+  background: #FFFFFF;
+  border-color: rgba(23, 55, 46, 0.35);
+  color: #17372E;
+  text-overflow: ellipsis;
+}
+
+.composer.ask-thimble input::placeholder {
+  color: rgba(23, 55, 46, 0.7);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.composer.ask-thimble input:focus {
+  border-color: #17372E;
+  box-shadow: 0 0 0 3px #A3CFE0;
+}
+
+.composer.ask-thimble .thimble-ask-btn {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #17372E;
+  color: #F6F1E7;
+}
+
+.composer.ask-thimble .thimble-ask-btn:disabled {
   background: #A3CFE0;
   color: #17372E;
-  white-space: nowrap;
+}
+
+.composer.ask-thimble .thimble-ask-btn:focus-visible {
+  outline: 2px solid #17372E;
+  outline-offset: 2px;
 }
 
 /* The room's mood shows as a soft shift in the stage light: warmer when the
