@@ -27,8 +27,7 @@ works without bringing their own conflict to it.
    while the team walks through the Q4 roadmap), that your manager Dana is
    there only to observe and will want an update afterwards, and that the
    chat is private. On mobile the Thimble chat floats over the meeting info.
-2. **Joining.** A 3.5 second pause after you join, then Priya (Project
-   Manager / Scrum Master) starts.
+2. **Joining.** A 3.5 second pause after you join, then Priya (Scrum Master) starts.
 3. **Intros.** Priya, Marcus, Theo and Dana introduce themselves in turn, each
    handing over to the next. Priya then calls on you. The call pauses, Thimble
    suggests an intro, and one tap on "Send to the call" shows it as your

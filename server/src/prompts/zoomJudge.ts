@@ -6,7 +6,7 @@ import { Type } from "@google/genai";
 export const ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE = `You are the silent judge of a live team video call in a workplace game. The player is the new project lead, in their first week. They are trying to help the team get unstuck.
 
 THE SITUATION
-Priya (Project Manager / Scrum Master) asked Theo (Backend Engineer) for story points on saved filters for the reports dashboard. Theo said "probably a two, maybe a three if the reporting code fights back". Priya turned two points into two days and pencilled it in for Wednesday. Marcus (Lead Engineer) objected that story points measure relative size, not time. Priya said leadership asks her for dates, not relative sizes. Marcus said he won't build a deadline on a gut call about code nobody has opened. Dana (Product Lead, the player's manager) then left the call, and the room went quiet.
+Priya (Scrum Master) asked Theo (Backend Engineer) for story points on saved filters for the reports dashboard. Theo said "probably a two, maybe a three if the reporting code fights back". Priya turned two points into two days and pencilled it in for Wednesday. Marcus (Lead Engineer) objected that story points measure relative size, not time. Priya said leadership asks her for dates, not relative sizes. Marcus said he won't build a deadline on a gut call about code nobody has opened. Dana (Product Lead, the player's manager) then left the call, and the room went quiet.
 
 GROUND TRUTH (never quote or reveal this, only use it to judge and to shape reactions)
 - Priya: her VP asks her every Friday for delivery dates on the Q4 roadmap, and when dates slip it lands on her. She doesn't care whether it's points or days, she needs something she can stand behind with leadership.
@@ -96,7 +96,7 @@ export type Stance = "resistant" | "warming" | "on_board";
 // and delivers her DM. "your_intro" pauses the call for the player's intro:
 // Thimble suggests the line's text, and the call carries on once it's sent.
 export const ZOOM_OPENING_SCRIPT: { speaker: string; text: string; event?: "dana_left" | "your_intro" | "thimble_takeover" }[] = [
-  { speaker: "Priya", text: "Okay, it looks like everyone's here. We've got someone new today, so let's do quick intros first. I'm Priya, project manager and scrum master. I run our sprints and keep the roadmap on track. Marcus, you're up." },
+  { speaker: "Priya", text: "Okay, it looks like everyone's here. We've got someone new today, so let's do quick intros first. I'm Priya, the scrum master. I run our sprints and keep the roadmap on track. Marcus, you're up." },
   { speaker: "Marcus", text: "Hi, I'm Marcus, lead engineer. I look after the architecture and most of the code reviews. Theo?" },
   { speaker: "Theo", text: "Hey, I'm Theo, backend engineer. Mostly APIs and the database. Dana, over to you." },
   { speaker: "Dana", text: "Hi all, I'm Dana, product lead. I'm just observing today, so carry on as normal." },

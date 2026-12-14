@@ -36,7 +36,7 @@ export const TICKET = {
     {
       id: 'c1',
       author: 'Priya',
-      role: 'Project Manager',
+      role: 'Scrum Master',
       body: 'Theo estimated 2 points in Team Sync. Pencilling this in for Wednesday.',
     },
     {
@@ -112,7 +112,7 @@ export const PEOPLE: Person[] = [
   {
     id: 'priya',
     name: 'Priya',
-    title: 'Project Manager / Scrum Master',
+    title: 'Scrum Master',
     team: 'Product',
     relationship: 'Runs the sprints and keeps the roadmap on track. Reports dates to leadership.',
     whatHappened: "Turned Theo's two points into two days and pencilled in Wednesday. Said leadership asks her for dates, not relative sizes.",
