@@ -28,8 +28,17 @@ import {
   DANA_UPDATE_SYSTEM_PROMPT_TEMPLATE,
   DANA_UPDATE_RESPONSE_SCHEMA,
   DANA_UPDATE_MAX_TURNS,
+  DANA_LEFT_FIRST_NOTE,
+  PLAYER_LEFT_FIRST_NOTE,
   type DanaUpdateTurn,
 } from "./prompts/danaUpdate.js";
+import {
+  MISSION_DEBRIEF_SYSTEM_PROMPT_TEMPLATE,
+  MISSION_DEBRIEF_RESPONSE_SCHEMA,
+  type MissionDebrief,
+  type MissionGoalId,
+  type MissionLevel,
+} from "./prompts/missionDebrief.js";
 
 const app = express();
 // Render (and most hosts) sit behind one proxy; trust it so req.ip is the
@@ -116,8 +125,30 @@ interface RetroState {
   danaReply: string | null;
 }
 
+// What the judge saw on each of your messages to the room, kept for the
+// end-of-game debrief.
+interface MissionTurn {
+  text: string;
+  namesStructuralCause: boolean;
+  blamesIndividual: boolean;
+  leakedUnearnedInfo: boolean;
+  tensionAfter: number;
+  resolvedAfter: boolean;
+}
+
+interface MissionRecord {
+  // Your intro as you sent it, or null if you never sent one.
+  intro: string | null;
+  turns: MissionTurn[];
+  debrief: MissionDebrief | null;
+}
+
+// The intro Thimble suggests, as scripted in the opening.
+const SCRIPTED_INTRO = ZOOM_OPENING_SCRIPT.find((l) => l.event === "your_intro")?.text ?? "";
+
 interface Session {
   npcs: Record<string, NpcState>;
+  mission: MissionRecord;
   unlockedConstraints: Set<string>;
   zoom: ZoomState;
   retro: RetroState;
@@ -147,6 +178,7 @@ app.post("/api/session", (_req, res) => {
     zoom: { started: false, tension: 60, resolved: false, transcript: [], room: freshRoom() },
     retro: { phase: "not_started", tension: 60, resolved: false, transcript: [], danaReply: null },
     danaThread: [],
+    mission: { intro: null, turns: [], debrief: null },
   });
 
   res.json({
@@ -222,10 +254,15 @@ app.post("/api/npc/:npcId/:sessionId", async (req, res) => {
 
     res.json({ ...turn, thimble });
   } catch (err) {
+    // Drop the unanswered message, so a retry doesn't send it twice in a row.
+    if (npcState.history.at(-1)?.role === "user") npcState.history.pop();
     console.error(err);
     res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
   }
 });
+
+// The people you can message privately during the meeting.
+const MEETING_NPC_IDS = ["priya", "marcus", "devon"] as const;
 
 // The opening script goes into the transcript whole when the call starts, but
 // it plays to the player line by line. The client reports how many of its
@@ -244,8 +281,10 @@ async function callThimble(
   playerQuestion: string,
   heardLines: number
 ): Promise<ThimbleTurn> {
+  // Only the people in this meeting: the retro scene's cast would pull
+  // Thimble off the story (its prompt says the only people are these).
   const trustScores = Object.fromEntries(
-    Object.entries(session.npcs).map(([id, state]) => [NPCS[id].displayName, state.trustScore])
+    MEETING_NPC_IDS.map((id) => [NPCS[id].displayName, session.npcs[id].trustScore])
   );
   const unlocked = session.unlockedConstraints.size > 0 ? [...session.unlockedConstraints].join(", ") : "none yet";
 
@@ -402,7 +441,179 @@ app.post("/api/zoom/:sessionId/intervene", async (req, res) => {
     );
     if (resolved) zoom.resolved = true;
 
+    session.mission.turns.push({
+      text: playerMessage,
+      namesStructuralCause: !!verdict.names_structural_cause,
+      blamesIndividual: !!verdict.blames_individual,
+      leakedUnearnedInfo: !!verdict.leaked_unearned_info,
+      tensionAfter: zoom.tension,
+      resolvedAfter: zoom.resolved,
+    });
+
     res.json({ verdict, zoom: session.zoom });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
+  }
+});
+
+// Your intro, as you sent it (you can edit Thimble's suggestion). The call
+// transcript gets your words in place of the scripted line.
+app.post("/api/zoom/:sessionId/intro", (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+  const text: string = typeof req.body.text === "string" ? req.body.text.trim().slice(0, 600) : "";
+  if (!text) {
+    res.status(400).json({ error: "text is required" });
+    return;
+  }
+  session.mission.intro = text;
+  const line = session.zoom.transcript.find((l) => l.speaker === "You" && l.text === SCRIPTED_INTRO);
+  if (line) line.text = text;
+  res.json({ ok: true });
+});
+
+const LEVEL_RANK: Record<MissionLevel, number> = { not_done: 0, getting_there: 1, solid: 2, strong: 3 };
+const capLevel = (level: MissionLevel, max: MissionLevel): MissionLevel =>
+  LEVEL_RANK[level] > LEVEL_RANK[max] ? max : level;
+
+// The facts the debrief grades from, worked out here so the model doesn't
+// have to count.
+function describeMission(session: Session): string {
+  const { intro, turns } = session.mission;
+  const yesNo = (b: boolean) => (b ? "yes" : "no");
+  const room = session.zoom.room;
+  const agreedAt = turns.findIndex((t) => t.resolvedAfter);
+  const lowest = turns.reduce((m, t) => Math.min(m, t.tensionAfter), 60);
+  const lines = [
+    intro === null
+      ? "- Intro: never sent."
+      : `- Intro as sent: "${intro}" (${intro === SCRIPTED_INTRO ? "Thimble's suggestion, unchanged" : "edited or written by the player"}).`,
+    `- Messages to the room: ${turns.length}.`,
+    ...turns.slice(0, 3).map(
+      (t, i) =>
+        `  - Message ${i + 1}: "${t.text.slice(0, 400)}" (names the real problem: ${yesNo(t.namesStructuralCause)}; blames someone: ${yesNo(t.blamesIndividual)}; uses facts not yet learned: ${yesNo(t.leakedUnearnedInfo)})`
+    ),
+    `- The team agreed: ${session.zoom.resolved ? `yes, after message ${agreedAt + 1}` : "no"}.`,
+    `- Times the player blamed someone: ${turns.filter((t) => t.blamesIndividual).length}. Times they used facts not yet learned: ${turns.filter((t) => t.leakedUnearnedInfo).length}.`,
+    `- Room tension (0 to 100, started at 60): lowest ${lowest}, at the end ${session.zoom.tension}.`,
+    `- The plan covered: something for leadership with a when: ${yesNo(room.covered.leadership_date)}; a range or forecast, not a promise: ${yesNo(room.covered.range_not_promise)}; a part for Theo: ${yesNo(room.covered.theo_role)}.`,
+    `- Where people ended up: Priya ${room.stance.priya}, Marcus ${room.stance.marcus}, Theo ${room.stance.theo}.`,
+    `- Learned in private messages before or during the call: ${session.unlockedConstraints.size ? [...session.unlockedConstraints].join(", ") : "nothing"}.`,
+    `- Messages the player sent Dana: ${session.danaThread.filter((m) => m.role === "you").length}.`,
+  ];
+  return lines.join("\n");
+}
+
+// End of game: how well you did each goal, with a line on why. Graded once
+// and kept, so a reload of the card doesn't grade again.
+app.post("/api/zoom/:sessionId/debrief", async (req, res) => {
+  const session = sessions.get(req.params.sessionId);
+  if (!session) {
+    res.status(404).json({ error: "Unknown session. POST /api/session first." });
+    return;
+  }
+  if (session.mission.debrief) {
+    res.json({ debrief: session.mission.debrief });
+    return;
+  }
+
+  const clientTranscript: { speaker: string; text: string }[] = Array.isArray(req.body.transcript)
+    ? req.body.transcript.slice(-120)
+    : [];
+  const lines = clientTranscript.length > 0 ? clientTranscript : session.zoom.transcript;
+  const transcript = lines
+    .filter((l) => typeof l?.speaker === "string" && typeof l?.text === "string" && l.speaker !== "Thimble")
+    .map((l) => `${l.speaker}: ${l.text.slice(0, 600)}`)
+    .join("\n");
+  const danaThread =
+    session.danaThread.map((m) => `${m.role === "you" ? "You" : "Dana"}: ${m.text}`).join("\n") || "(none)";
+
+  const systemPrompt = MISSION_DEBRIEF_SYSTEM_PROMPT_TEMPLATE.replace("{{facts}}", describeMission(session))
+    .replace("{{transcript}}", transcript || "(nothing recorded)")
+    .replace("{{dana_thread}}", danaThread);
+
+  const { intro, turns } = session.mission;
+  const firstTurns = turns.slice(0, 3);
+  const done: Record<MissionGoalId, boolean> = {
+    intro: intro !== null,
+    step_in: turns.length > 0,
+    agree: turns.length > 0,
+    dana: session.danaThread.some((m) => m.role === "you"),
+  };
+  // Ceilings the facts set, whatever the model says.
+  const ceiling: Record<MissionGoalId, MissionLevel> = {
+    intro: "strong",
+    step_in: firstTurns.some((t) => t.blamesIndividual || t.leakedUnearnedInfo) ? "solid" : "strong",
+    agree: !session.zoom.resolved
+      ? "getting_there"
+      : turns.some((t) => t.blamesIndividual || t.leakedUnearnedInfo)
+        ? "solid"
+        : "strong",
+    dana: "strong",
+  };
+  const notDoneReason: Record<MissionGoalId, string> = {
+    intro: "You didn't get to introduce yourself this time.",
+    step_in: "You didn't speak to the room this time, so the team stayed stuck.",
+    agree: "You didn't speak to the room this time, so the team stayed stuck.",
+    dana: "You didn't send Dana an update this time.",
+  };
+  // When a goal hits a ceiling, the model's reason may praise what the facts
+  // rule out, so the debrief says why it stopped there instead.
+  const cappedReason: Record<MissionGoalId, string> = {
+    intro: "",
+    step_in: "You stepped in, but singling someone out or sharing what you shouldn't have early on cost the room some trust.",
+    agree: !session.zoom.resolved
+      ? "The team hadn't settled on a plan by the time the call ended."
+      : "The team landed on a plan, but singling someone out or sharing what you shouldn't have cost some trust along the way.",
+    dana: "",
+  };
+  const fallbackReason: Record<MissionGoalId, string> = {
+    intro: "You introduced yourself to the team.",
+    step_in: "You stepped in when the call got tense.",
+    agree: "You helped the team toward a plan.",
+    dana: "You sent Dana an update.",
+  };
+  const goals: MissionGoalId[] = ["intro", "step_in", "agree", "dana"];
+  const grade = (raw: Partial<MissionDebrief>): MissionDebrief =>
+    Object.fromEntries(
+      goals.map((id) => {
+        if (!done[id]) return [id, { level: "not_done" as MissionLevel, reason: notDoneReason[id] }];
+        const g = raw[id];
+        const asked: MissionLevel = g && g.level in LEVEL_RANK && g.level !== "not_done" ? g.level : "solid";
+        const level = capLevel(asked, ceiling[id]);
+        const modelReason = (g?.reason ?? "").replace(/\s*—\s*/g, ", ").trim();
+        const reason = level !== asked ? cappedReason[id] : modelReason || fallbackReason[id];
+        return [id, { level, reason }];
+      })
+    ) as MissionDebrief;
+
+  // Nothing to grade: skip the model call.
+  if (!goals.some((id) => done[id])) {
+    session.mission.debrief = grade({});
+    res.json({ debrief: session.mission.debrief });
+    return;
+  }
+
+  try {
+    const response = await ai.models.generateContent({
+      model: NPC_MODEL,
+      contents: [{ role: "user", parts: [{ text: "Write the debrief." }] }],
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json",
+        maxOutputTokens: 1024,
+        thinkingConfig: { thinkingBudget: 0 },
+        responseSchema: MISSION_DEBRIEF_RESPONSE_SCHEMA,
+      },
+    });
+    const raw = JSON.parse(response.text ?? "{}") as Partial<MissionDebrief>;
+    const debrief = grade(raw);
+    session.mission.debrief = debrief;
+    res.json({ debrief });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Vertex AI call failed", detail: String(err) });
@@ -441,7 +652,11 @@ app.post("/api/zoom/:sessionId/dana-update", async (req, res) => {
     .map((l) => `${l.speaker}: ${l.text.slice(0, 600)}`)
     .join("\n");
 
+  // The client says whether you left the call before Dana did.
+  const youLeftFirst = req.body.youLeftFirst === true;
+
   const systemPrompt = DANA_UPDATE_SYSTEM_PROMPT_TEMPLATE.replace("{{transcript}}", transcript || "(nothing recorded)")
+    .replace("{{how_the_call_ended}}", youLeftFirst ? PLAYER_LEFT_FIRST_NOTE : DANA_LEFT_FIRST_NOTE)
     .replace(
       "{{resolved_text}}",
       session.zoom.resolved ? "did reach an agreement by the end of the meeting" : "did not clearly reach an agreement"

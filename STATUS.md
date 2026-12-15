@@ -19,6 +19,11 @@ works without bringing their own conflict to it.
   listening on http://localhost:8787
 - The server needs `GCP_PROJECT_ID` and `GCP_LOCATION` set, plus Google Cloud
   credentials on the machine.
+- To play on your phone over home Wi-Fi: start the server as above, start the
+  client with `cd client && npm run dev -- --host`, and open the "Network"
+  address Vite prints (like http://192.168.1.20:5173) on the phone. The
+  client calls the server at the same address on port 8787. If the Mac asks
+  whether node may accept incoming connections, allow it.
 
 ## The meeting, as it plays now
 
@@ -30,8 +35,8 @@ works without bringing their own conflict to it.
 2. **Joining.** A 3.5 second pause after you join, then Priya (Scrum Master) starts.
 3. **Intros.** Priya, Marcus, Theo and Dana introduce themselves in turn, each
    handing over to the next. Priya then calls on you. The call pauses, Thimble
-   suggests an intro, and one tap on "Send to the call" shows it as your
-   caption.
+   suggests an intro you can edit or rewrite, and "Send to the call" shows
+   your words as your caption.
 4. **The argument.** Priya raises saved filters on the reports dashboard and
    asks Theo for story points. Theo says two, Priya turns that into two days,
    Marcus pushes back that points are a relative size, not time.
@@ -49,8 +54,11 @@ works without bringing their own conflict to it.
    Leave ends the call and opens Dana's thread, which now takes replies. Dana
    (Vertex AI, `/api/zoom/:id/dana-update`) checks your update against the
    transcript: she asks for detail if it's vague and questions claims the
-   transcript doesn't show. Once she has the picture, or after three
-   messages, the stage shows "Game complete" with Play again.
+   transcript doesn't show. If you leave before Dana does, her thread opens
+   with a different message (no "sorry to drop off"), and her replies know
+   you left first. Once she has the picture, or after three
+   messages, the stage shows "Game complete" with your mission, Try the
+   real Thimble (withthimble.com, new tab) and Play again.
 
 The full flow, every scripted line and screenshots of each screen are in
 `GAME_FLOW.md` (images in `docs/screens/`).
@@ -63,6 +71,20 @@ The full flow, every scripted line and screenshots of each screen are in
 - The stage shows only the person speaking, with their name, role and a
   centred caption. Thimble's button floats in the corner of the stage, and its
   messages peek out to the left of it.
+- The People panel starts with **Your mission**, the home screen's four
+  goals, with the one you're on marked and the ones behind you muted. A goal
+  is behind you once you send your intro; send your first message to the room
+  after Dana leaves; the judge marks the team as agreed; and Dana has the
+  picture, or you've sent her three messages. No grades during the call.
+- **Graded debrief.** At Game complete the server grades how well you did
+  each goal (`/api/zoom/:id/debrief`, prompt in
+  `server/src/prompts/missionDebrief.ts`): Strong, Solid, Getting there, or
+  Not yet, each with one line on why. It grades from what the judge recorded
+  on each of your messages (naming the real problem, blame, facts you hadn't
+  learned, tension, the three parts of the plan, everyone's stance), your
+  intro, the transcript and your messages to Dana. The server caps levels:
+  if the team didn't agree, Help the team agree can't go above Getting there,
+  and blame or invented facts cap Step in and Help the team agree at Solid.
 - The right-hand panel opens on People. Thimble is listed as the AI meeting
   assistant. Private threads open in the panel, styled like the group chat,
   and can be minimised to a bar under the participant list or closed.
@@ -74,8 +96,6 @@ The full flow, every scripted line and screenshots of each screen are in
   call transcript), the PLAT-4521 ticket, the recording (now "Last sprint
   review") and the Who's who page were moved to the story points story.
   Typechecks pass, but none of it has been tried in a running game yet.
-- **Mission checklist** on the home screen doesn't tick off as you play.
-- **Leaving before Dana does** still shows her "sorry to drop off" message.
 - **The retro scene** still uses the old call layout.
 - **Unused styles:** `.message-toast` and `.onboarding-rules` in `App.css`.
 

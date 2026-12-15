@@ -43,12 +43,28 @@ Where the script lives in the code:
   mean days, your manager drops off the call, and the room goes quiet. When it
   stalls, it's up to you to help them get unstuck.
 
-**Your mission** (checkboxes, not yet ticked off during play)
+**Your mission** (graded at the end; see below)
 
 - Introduce yourself to the team
 - Step in when the room goes quiet
 - Help the team agree on a way forward
 - Tell Dana how it went
+
+During the call the list sits at the top of the People panel under "Your
+mission", with the goal you're on marked and the ones behind you muted. A goal
+is behind you once you send your intro; send your first message to the room
+after Dana leaves; the judge marks the team as agreed; Dana has the picture,
+or you've sent her three messages. There are no grades until the end.
+
+How each goal is graded at Game complete (Strong, Solid or Getting there, or
+Not yet if you didn't get to it, each with one line on why):
+
+| Goal | Strong | Solid | Getting there |
+|---|---|---|---|
+| Introduce yourself | Your own words, a peer there to listen and help | Clear and friendly, or Thimble's suggestion unchanged | Takes charge, judges the team, or says little |
+| Step in | First lines name the real problem, side with no one, draw Theo in | Calm and constructive but generic, or leaves someone out | Takes a side, blames, lectures, or uses facts you hadn't learned |
+| Help the team agree | All three parts of the plan, all three on board, no blame, about four messages or fewer | Agreed, but slowly or after a misstep | The team didn't agree |
+| Tell Dana | Matches the call, who does what by when, honest about what's open | Accurate, but Dana had to dig | Vague, or claims the transcript doesn't show |
 
 **The team**
 
@@ -142,11 +158,13 @@ the stage and Thimble's button moves to the top-right corner:
 intro." Thimble's chat opens:
 
 > **Thimble (private):** It's your turn to introduce yourself. Here's an
-> intro you could use. Hit Send to the call and the team hears it.
+> intro you could use. Change it to sound like you, then Send to the call
+> and the team hears it.
 
-Below it, a "Suggested intro · the whole team will hear this" card with a
-**Send to the call** button. Thimble's own reply box is separate: "Ask
-Thimble privately…" with a round send arrow. When you send the intro, it plays as your caption:
+Below it, a "Suggested intro · edit it if you like · the whole team will hear
+this" card: the intro in a box you can edit, and a **Send to the call**
+button. Thimble's own reply box is separate: "Ask Thimble privately…" with a
+round send arrow. When you send the intro, it plays as your caption:
 
 > **You:** Hi everyone, I'm the new project lead. It's my first week, so today
 > I'm mostly here to get to know you all and the Q4 roadmap, and help out where
@@ -194,12 +212,18 @@ Thimble privately…" with a round send arrow. When you send the intro, it plays
 Dana moves to "Left the meeting" in the People list, marked "sent you a
 message", with a preview and an Open link. Her private thread:
 
-> **Dana:** hey, sorry to drop off. i am sensing a little tension in the room, which is not surpuring, last sprint was stressful and there was a lot of pressure put on this team from leadership, they are a good team. I know you are used to handling these types of team dynamics, would you mind seeing if you can help resolve this issue. Please update me when you have made progress.
+> **Dana:** hey, sorry to drop off. that's the tension I wanted you to see.
 > Priya wants dates, Marcus won't turn points into days, and Theo's gone quiet.
 >
 > **Dana:** you're the project lead now, so I need you to step in and help the
 > team work through this. message me once the meeting's over and let me know
 > how it got resolved.
+
+If you leave the call before Dana does, she never drops off, so her thread
+opens with this instead:
+
+> **Dana:** hey, saw you left the call before the team wrapped up. how do you
+> think it went? let me know where things stand on points and dates.
 
 Until you leave the call, her thread's footer says: "Dana is in another
 meeting. Message her once you've left the call."
@@ -416,7 +440,10 @@ supportive manager (casual, 1 to 3 short sentences):
 ## 9. Game complete
 
 When Dana wraps up, the thread footer reads "Dana's up to date." and the
-stage shows a **Game complete** badge with **Play again** (reloads the game):
+stage shows a **Game complete** badge, your debrief (each goal with its grade
+and a line on why; "Writing your debrief…" while it loads), **Try the real
+Thimble** (opens withthimble.com in a new tab) and
+**Play again** (reloads the game):
 
 - Team agreed: **The team found a way forward**. "You stepped in when the room
   went quiet, the team landed on a plan, and Dana's up to date."
@@ -433,10 +460,7 @@ stage shows a **Game complete** badge with **Play again** (reloads the game):
   home screen mission says to step in. Decide which framing to keep.
 - The agenda line ("get the roadmap sprint back on track") doesn't match
   Priya's goal ("review the Q4 roadmap").
-- Thimble says "Hit Send" but the button reads "Send to the call".
 - Nothing tells the player to unmute to speak.
-- If you leave before Dana does, her message still starts "sorry to drop off".
-- The mission checklist doesn't tick off during play.
 - The takeover says Marcus and Theo are talking about "that feature", but
   their side chat is a database migration.
 - Theo is "[camera off, no response]", then chats in the side chat.
