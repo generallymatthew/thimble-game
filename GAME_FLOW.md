@@ -70,7 +70,7 @@ Not yet if you didn't get to it, each with one line on why):
 
 | Name | Role |
 |---|---|
-| Priya | Project Manager / Scrum Master |
+| Priya | Scrum Master |
 | Marcus | Lead Engineer |
 | Theo | Backend Engineer |
 | Dana | Product Lead |
@@ -129,7 +129,7 @@ After you join there's a 3.5 second pause, then the call starts. Each line
 shows as a caption with the speaker on stage (spoken aloud if voices are on).
 
 > **Priya:** Okay, it looks like everyone's here. We've got someone new today,
-> so let's do quick intros first. I'm Priya, project manager and scrum master.
+> so let's do quick intros first. I'm Priya, the scrum master.
 > I run our sprints and keep the roadmap on track. Marcus, you're up.
 >
 > **Marcus:** Hi, I'm Marcus, lead engineer. I look after the architecture and
@@ -163,9 +163,8 @@ intro." Thimble's chat opens:
 
 Below it, a "Suggested intro · edit it if you like · the whole team will hear
 this" card: the intro in a box you can edit, and a **Send to the call**
-button. Thimble's own reply box is separate: "Ask
-privately…" with an **Ask Thimble** button. When
-you send it, it plays as your caption:
+button. Thimble's own reply box is separate: "Ask Thimble privately…" with a
+round send arrow. When you send the intro, it plays as your caption:
 
 > **You:** Hi everyone, I'm the new project lead. It's my first week, so today
 > I'm mostly here to get to know you all and the Q4 roadmap, and help out where

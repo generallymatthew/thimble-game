@@ -478,6 +478,9 @@ function App() {
   // The scripted opening (intros and the argument) has finished, so the
   // player can speak to the room.
   const [openingDone, setOpeningDone] = useState(false)
+  // How many of the opening's lines have been said, so Thimble only knows what
+  // you've heard.
+  const heardLinesRef = useRef(0)
   // Where each person stood after the last turn, for Thimble's quiet nudges.
   const stanceRef = useRef<Record<string, Stance>>({ priya: 'resistant', marcus: 'resistant', theo: 'resistant' })
   const heatNudgedRef = useRef(false)
@@ -719,6 +722,7 @@ function App() {
           })
           // Leaving the call also releases this wait: don't speak the intro then.
           if (leftCallRef.current) break
+          heardLinesRef.current += 1
           const said = { ...line, text: introSaidRef.current ?? line.text }
           setLiveCaption(said)
           await sleep(readingTime(said.text))
@@ -740,6 +744,7 @@ function App() {
           thimbleSays(line.text)
           continue
         }
+        heardLinesRef.current += 1
         setLiveCaption(line)
         await speakLine(line.speaker, line.text)
         setLiveCaption(null)
@@ -1110,7 +1115,7 @@ function App() {
       const res = await fetch(`${API_BASE}/api/npc/${npc}/${sessionId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, heardLines: heardLinesRef.current }),
       })
       if (!res.ok) throw new Error(await res.text())
       const turn: NpcTurn = await res.json()
@@ -1175,7 +1180,7 @@ function App() {
       const res = await fetch(`${API_BASE}/api/thimble/${sessionId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, heardLines: heardLinesRef.current }),
       })
       if (!res.ok) throw new Error(await res.text())
       const turn: ThimbleTurn = await res.json()
@@ -1224,17 +1229,25 @@ function App() {
       )}
     </div>
 
-    <div className="composer">
+    <div className="composer ask-thimble">
       <input
         value={thimbleDraft}
         onChange={(e) => setThimbleDraft(e.target.value)}
         onKeyDown={handleThimbleKeyDown}
-        placeholder="Ask privately…"
+        placeholder="Ask Thimble privately…"
         aria-label="Private message to Thimble"
         disabled={thimbleTyping}
       />
-      <button className="thimble-ask-btn" onClick={sendThimbleMessage} disabled={thimbleTyping || !thimbleDraft.trim()}>
-        Ask Thimble
+      <button
+        className="thimble-ask-btn"
+        aria-label="Ask Thimble"
+        title="Ask Thimble"
+        onClick={sendThimbleMessage}
+        disabled={thimbleTyping || !thimbleDraft.trim()}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
       </button>
     </div>
     </>

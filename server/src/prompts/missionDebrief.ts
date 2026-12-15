@@ -8,7 +8,7 @@ import { Type } from "@google/genai";
 export const MISSION_DEBRIEF_SYSTEM_PROMPT_TEMPLATE = `You are writing the end-of-game debrief for a workplace game. The player was the new project lead, in their first week and their first meeting with the team. Grade how well they did each of four goals, from what really happened.
 
 THE STORY
-Priya (Project Manager / Scrum Master) asked Theo (Backend Engineer) for story points on saved filters for the reports dashboard. Theo guessed two. Priya turned two points into two days for Wednesday. Marcus (Lead Engineer) objected that points are relative size, not time. Priya said leadership wants dates. Dana (Product Lead, the player's manager) left the call and asked the player to step in, then to update her afterwards. A good way forward gives Priya something concrete for leadership with a when, keeps it a range or forecast rather than a promise (Marcus's concern), and gives Theo a part, such as looking at the reporting code first.
+Priya (Scrum Master) asked Theo (Backend Engineer) for story points on saved filters for the reports dashboard. Theo guessed two. Priya turned two points into two days for Wednesday. Marcus (Lead Engineer) objected that points are relative size, not time. Priya said leadership wants dates. Dana (Product Lead, the player's manager) left the call and asked the player to step in, then to update her afterwards. A good way forward gives Priya something concrete for leadership with a when, keeps it a range or forecast rather than a promise (Marcus's concern), and gives Theo a part, such as looking at the reporting code first.
 
 THE GOALS AND WHAT EACH LEVEL MEANS
 

@@ -8,7 +8,7 @@ import { rateLimit } from "./rateLimit.js";
 import { ai, NPC_MODEL, THIMBLE_MODEL } from "./vertex.js";
 import { NPCS, type NpcTurn } from "./npcs.js";
 import { synthesize } from "./tts.js";
-import { THIMBLE_SYSTEM_PROMPT_TEMPLATE, THIMBLE_RESPONSE_SCHEMA, type ThimbleTurn } from "./prompts/thimble.js";
+import { THIMBLE_SYSTEM_PROMPT_TEMPLATE, THIMBLE_EARLY_BRIEFING, THIMBLE_FULL_BRIEFING, THIMBLE_RESPONSE_SCHEMA, type ThimbleTurn } from "./prompts/thimble.js";
 import {
   ZOOM_JUDGE_SYSTEM_PROMPT_TEMPLATE,
   ZOOM_JUDGE_RESPONSE_SCHEMA,
@@ -246,7 +246,7 @@ app.post("/api/npc/:npcId/:sessionId", async (req, res) => {
     if (turn.attribution_error_detected) {
       const lastPlayerEvent = `Player said to ${npcDef.displayName}: "${playerMessage}" (flagged as attribution_error)`;
       try {
-        thimble = await callThimble(session, "proactive", lastPlayerEvent, "");
+        thimble = await callThimble(session, "proactive", lastPlayerEvent, "", heardOpeningLines(req.body));
       } catch (err) {
         console.error("Thimble proactive call failed:", err);
       }
@@ -264,11 +264,22 @@ app.post("/api/npc/:npcId/:sessionId", async (req, res) => {
 // The people you can message privately during the meeting.
 const MEETING_NPC_IDS = ["priya", "marcus", "devon"] as const;
 
+// The opening script goes into the transcript whole when the call starts, but
+// it plays to the player line by line. The client reports how many of its
+// lines have been said (Thimble's own aren't counted).
+const OPENING_LINES = ZOOM_OPENING_SCRIPT.filter((l) => l.speaker !== "Thimble").length;
+
+function heardOpeningLines(body: { heardLines?: unknown }): number {
+  const n = Number(body.heardLines);
+  return Number.isInteger(n) ? Math.min(Math.max(n, 0), OPENING_LINES) : OPENING_LINES;
+}
+
 async function callThimble(
   session: Session,
   trigger: "proactive" | "on_demand",
   lastPlayerEvent: string,
-  playerQuestion: string
+  playerQuestion: string,
+  heardLines: number
 ): Promise<ThimbleTurn> {
   // Only the people in this meeting: the retro scene's cast would pull
   // Thimble off the story (its prompt says the only people are these).
@@ -280,11 +291,14 @@ async function callThimble(
   const transcript =
     session.zoom.transcript
       .filter((l) => l.speaker !== "Thimble")
+      .filter((_, i) => i < heardLines || i >= OPENING_LINES)
       .slice(-80)
       .map((l) => `${l.speaker}: ${l.text}`)
-      .join("\n") || "(the call hasn't started yet)";
+      .join("\n") || "(nobody has spoken yet)";
 
-  const systemPrompt = THIMBLE_SYSTEM_PROMPT_TEMPLATE.replace("{{transcript}}", transcript)
+  const briefing = heardLines < OPENING_LINES ? THIMBLE_EARLY_BRIEFING : THIMBLE_FULL_BRIEFING;
+  const systemPrompt = THIMBLE_SYSTEM_PROMPT_TEMPLATE.replace("{{briefing}}", briefing)
+    .replace("{{transcript}}", transcript)
     .replace("{{unlocked_constraints}}", unlocked)
     .replace("{{trust_scores}}", JSON.stringify(trustScores))
     .replace("{{last_player_event}}", lastPlayerEvent || "none")
@@ -319,7 +333,7 @@ app.post("/api/thimble/:sessionId", async (req, res) => {
   }
 
   try {
-    const turn = await callThimble(session, "on_demand", "", playerQuestion);
+    const turn = await callThimble(session, "on_demand", "", playerQuestion, heardOpeningLines(req.body));
     res.json(turn);
   } catch (err) {
     console.error(err);

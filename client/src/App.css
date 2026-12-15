@@ -2290,6 +2290,7 @@ body {
   /* Room above the face, and below it for three lines of captions. */
   padding: 40px 24px 132px;
   text-align: center;
+  container-type: inline-size;
 }
 
 /* The speaker's face grows to fill the stage, leaving room for the name,
@@ -2297,7 +2298,8 @@ body {
 .call2-speaker-av {
   flex: 1 1 0;
   min-height: 96px;
-  max-height: 420px;
+  /* Never taller than the stage is wide, or it would stretch to an oval. */
+  max-height: min(420px, 100cqw);
   height: auto;
   width: auto;
   max-width: 100%;
@@ -2360,6 +2362,18 @@ body {
   margin-right: 0.35em;
   font-weight: 500;
   color: #E9B949;
+}
+
+/* Narrow stage beside the open panels: captions use the space left of
+   Thimble instead of matching its width on both sides. */
+@media (min-width: 769px) {
+  @container (max-width: 400px) {
+    .call2-caption {
+      left: 14px;
+      right: 92px;
+      font-size: 16px;
+    }
+  }
 }
 
 /* While Thimble's message peeks out beside its button, lift the caption
@@ -2695,7 +2709,7 @@ body {
 
   .call2-speaker-av {
     min-height: 72px;
-    max-height: 220px;
+    max-height: min(220px, 100cqw);
     font-size: 26px;
     box-shadow: 0 0 0 3px #1E463A, 0 0 0 6px #E9B949;
     margin: 6px 0 10px;
@@ -3110,10 +3124,12 @@ body {
 }
 
 .home-brand-top {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.2;
   color: rgba(246, 241, 231, 0.6);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .home-wordmark {
@@ -3221,6 +3237,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
   gap: 4px;
   padding: 10px 6px;
@@ -3543,12 +3560,55 @@ body {
 }
 
 /* Thimble's own composer looks different from the room's, so a private
-   thought isn't sent to the call by mistake. */
-.thimble-panel .composer .thimble-ask-btn,
-.thimble-takeover .composer .thimble-ask-btn {
+   thought isn't sent to the call by mistake: one light box the width of the
+   panel, with a round send arrow inside it. */
+.composer.ask-thimble {
+  position: relative;
+}
+
+.composer.ask-thimble input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 44px 12px 14px;
+  background: #FFFFFF;
+  border-color: rgba(23, 55, 46, 0.35);
+  color: #17372E;
+  text-overflow: ellipsis;
+}
+
+.composer.ask-thimble input::placeholder {
+  color: rgba(23, 55, 46, 0.7);
+  font-weight: 500;
+  opacity: 1;
+}
+
+.composer.ask-thimble input:focus {
+  border-color: #17372E;
+  box-shadow: 0 0 0 3px #A3CFE0;
+}
+
+.composer.ask-thimble .thimble-ask-btn {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #17372E;
+  color: #F6F1E7;
+}
+
+.composer.ask-thimble .thimble-ask-btn:disabled {
   background: #A3CFE0;
   color: #17372E;
-  white-space: nowrap;
+}
+
+.composer.ask-thimble .thimble-ask-btn:focus-visible {
+  outline: 2px solid #17372E;
+  outline-offset: 2px;
 }
 
 /* The room's mood shows as a soft shift in the stage light: warmer when the
@@ -3654,6 +3714,10 @@ body {
   transform-origin: 50px 70px;
 }
 
+.face-head.mouth-open .face-mouth-closed {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .face-eyes,
   .face.talking .face-head {
@@ -3674,6 +3738,26 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+}
+
+.face-picker-colors {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.face-picker-swatches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.face-picker-label {
+  width: 34px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: rgba(246, 241, 231, 0.75);
 }
 
 .face-picker-style {

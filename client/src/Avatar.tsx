@@ -1,4 +1,10 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useMemo, useState, useSyncExternalStore } from 'react'
+import danaArt from './characters/dana.svg?raw'
+import marcusArt from './characters/marcus.svg?raw'
+import glassesArt from './characters/player-glasses.svg?raw'
+import priyaArt from './characters/priya.svg?raw'
+import theoArt from './characters/theo.svg?raw'
+import { HAIR_COLORS, SKIN_TONES, TOP_COLORS, playerArt, type HairStyle } from './playerArt'
 
 // Cartoon faces for the people in the call. The mouth moves while someone is
 // talking: in time with the voice's loudness when voices are on, and with a
@@ -93,121 +99,167 @@ function useMouth(active: boolean): Mouth {
 
 // ---- Faces --------------------------------------------------------------
 
-type Look = {
-  skin: string
-  shade: string
-  hair: string
-  top: string
-  back?: React.ReactNode // hair behind the head
-  front: React.ReactNode // hair, beard and glasses over the face
-  extra?: React.ReactNode // drawn on the face before the features
+// The cast, drawn in "character design/". The copies in characters/ have the
+// background and any drawn clothes removed, the eyes grouped as .face-eyes so they can blink, and the
+// resting mouth grouped as .face-mouth-closed so it can be swapped for an open
+// one. Coordinates below are in the drawings' own 720 x 720 space.
+type Character = {
+  art: string
+  crop: { x: number; y: number; size: number } // the square the circle shows
+  mouth: { x: number; y: number; w: number; lip: string } // the open mouth
+  body: Body
   blinkDelay: string
-  plain?: boolean // a featureless silhouette
-  eye?: string // iris color
 }
 
-const INK = '#1F1A17'
+// Shoulders are drawn here, not in the art, so they match across the cast and
+// hold still while the head nods.
+type Body = {
+  x: number // centre of the neck
+  top: number // where the shoulders start
+  neck: number // neck width
+  skin: string
+  shirt: string
+  shade: string
+  detail?: React.ReactNode
+}
 
-const LOOKS: Record<string, Look> = {
+const CHARACTERS: Record<string, Character> = {
   priya: {
-    skin: '#B9785A',
-    shade: '#97583F',
-    hair: '#2A1A16',
-    top: '#2E6B5B',
+    art: priyaArt,
+    crop: { x: 16, y: 76, size: 724 },
+    mouth: { x: 377, y: 566, w: 24, lip: '#9C7F80' },
+    body: {
+      x: 384,
+      top: 676,
+      neck: 96,
+      skin: '#C6B0B0',
+      shirt: '#F7FF93',
+      shade: '#D9DF6A',
+      detail: <rect x="-19" y="-19" width="38" height="38" rx="4" transform="translate(384 754) rotate(45)" fill="#31ECEC" />,
+    },
     blinkDelay: '0.4s',
-    eye: '#5A3820',
-    back: <path d="M28 46 Q27 19 50 19 Q73 19 72 46 L75 82 Q50 90 25 82 Z" fill="#2A1A16" />,
-    front: (
-      <>
-        <path d="M30 47 Q29 23 50 22 Q71 23 70 47 Q68 33 53 29 L50 34 L47 29 Q32 33 30 47 Z" fill="#2A1A16" />
-        <circle cx="30.5" cy="56" r="1.8" fill="#E9B949" />
-        <circle cx="69.5" cy="56" r="1.8" fill="#E9B949" />
-      </>
-    ),
   },
   marcus: {
-    skin: '#6E4532',
-    shade: '#55331F',
-    hair: '#1B1310',
-    top: '#26324A',
+    art: marcusArt,
+    crop: { x: 4, y: 88, size: 712 },
+    mouth: { x: 362, y: 598, w: 23, lip: '#594747' },
+    body: { x: 360, top: 678, neck: 108, skin: '#745C5C', shirt: '#F79AAC', shade: '#DB7488' },
     blinkDelay: '2.1s',
-    eye: '#3D2516',
-    front: (
-      <>
-        <path d="M31 42 Q31 22 50 22 Q69 22 69 42 Q67 30 50 30 Q33 30 31 42 Z" fill="#1B1310" />
-        <path
-          d="M31 49 Q31 71 50 71 Q69 71 69 49 Q67 61 60 62 Q55 57 50 57.5 Q45 57 40 62 Q33 61 31 49 Z"
-          fill="#1B1310"
-        />
-        <g fill="none" stroke={INK} strokeWidth="1.6">
-          <rect x="36" y="42" width="11" height="9" rx="3.5" />
-          <rect x="53" y="42" width="11" height="9" rx="3.5" />
-          <path d="M47 46 Q50 44.5 53 46" />
-        </g>
-      </>
-    ),
   },
   theo: {
-    skin: '#F1C6A6',
-    shade: '#DCA584',
-    hair: '#9A4724',
-    top: '#2D4F7C',
+    art: theoArt,
+    crop: { x: -12, y: 70, size: 744 },
+    mouth: { x: 361, y: 578, w: 24, lip: '#5D5353' },
+    body: { x: 360, top: 694, neck: 112, skin: '#FFFFFF', shirt: '#2AD2D2', shade: '#1FB0B3' },
     blinkDelay: '3.3s',
-    eye: '#5F8A4C',
-    front: (
-      <g fill="#9A4724">
-        <circle cx="35" cy="34" r="7" />
-        <circle cx="43" cy="27" r="7.5" />
-        <circle cx="52" cy="25" r="7.5" />
-        <circle cx="61" cy="28" r="7" />
-        <circle cx="67" cy="35" r="6" />
-        <circle cx="31" cy="41" r="4.5" />
-        <circle cx="69" cy="42" r="4" />
-      </g>
-    ),
-    extra: (
-      <g fill="#C9825E" opacity="0.7">
-        <circle cx="39" cy="53" r="0.9" />
-        <circle cx="42" cy="54.5" r="0.9" />
-        <circle cx="38" cy="56" r="0.9" />
-        <circle cx="61" cy="53" r="0.9" />
-        <circle cx="58" cy="54.5" r="0.9" />
-        <circle cx="62" cy="56" r="0.9" />
-      </g>
-    ),
   },
   dana: {
-    skin: '#E9B694',
-    shade: '#D19774',
-    hair: '#6B2E24',
-    top: '#1E463A',
+    art: danaArt,
+    crop: { x: 4, y: 150, size: 700 },
+    mouth: { x: 353, y: 657, w: 25, lip: '#F79AAC' },
+    body: {
+      x: 352,
+      top: 728,
+      neck: 90,
+      skin: '#FFFFF4',
+      shirt: '#4A3579',
+      shade: '#35245A',
+    },
     blinkDelay: '1.2s',
-    eye: '#4B79A8',
-    back: <path d="M27 46 Q27 19 50 19 Q73 19 73 46 L73 66 Q50 70 27 66 Z" fill="#6B2E24" />,
-    front: <path d="M29 48 Q28 21 52 21 Q72 22 71 44 Q62 29 42 33 Q33 37 29 48 Z" fill="#6B2E24" />,
   },
 }
 
+// A drawn character the player can pick. It brings its own background because
+// the face is too pale for the player's usual cream circle.
+const GLASSES: Character = {
+  art: glassesArt,
+  crop: { x: 12, y: 102, size: 696 },
+  mouth: { x: 362, y: 561, w: 27, lip: '#ADADAD' },
+  body: { x: 360, top: 676, neck: 146, skin: '#EDEDE6', shirt: '#37EFEF', shade: '#2AD2D2' },
+  blinkDelay: '2.9s',
+}
+const PLAYER_BG = '#B9A3E3'
+
+function Shoulders({ body }: { body: Body }) {
+  const { x, top, neck, skin, shirt, shade, detail } = body
+  const w = 214 // half the shoulder width
+  const n = neck / 2
+  const base = n + 42 // where the neck has curved out to meet the shirt
+  const bottom = top + 200
+  const neckline = `Q${x} ${top + 84} ${x - base} ${top + 4}`
+  return (
+    <g>
+      <path
+        d={`M${x - w} ${bottom} V${top + 122} C${x - w} ${top + 58} ${x - 168} ${top + 24} ${x - base} ${top + 2} H${x + base} C${x + 168} ${top + 24} ${x + w} ${top + 58} ${x + w} ${top + 122} V${bottom} Z`}
+        fill={shirt}
+      />
+      {/* The neck widens into the shoulders and drops inside the neckline. */}
+      <path d={`M${x + base} ${top + 4} ${neckline}`} fill="none" stroke={shade} strokeWidth="22" />
+      <path
+        d={`M${x - n} ${top - 120} H${x + n} V${top - 44} C${x + n} ${top - 12} ${x + n + 14} ${top - 2} ${x + base} ${top + 4} ${neckline} C${x - n - 14} ${top - 2} ${x - n} ${top - 12} ${x - n} ${top - 44} Z`}
+        fill={skin}
+      />
+      {/* Shadow under the chin. */}
+      <path d={`M${x - n} ${top - 120} H${x + n} V${top - 44} Q${x} ${top + 14} ${x - n} ${top - 44} Z`} fill="#19102D" fillOpacity="0.14" />
+      {detail}
+    </g>
+  )
+}
+
+function CharacterFace({ character, mouth }: { character: Character; mouth: Mouth }) {
+  const id = useId().replace(/:/g, '')
+  // Gradient ids are made unique so several copies can share a page.
+  const html = useMemo(
+    () =>
+      character.art
+        .replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')
+        .replace(/paint(\d)_/g, `${id}paint$1_`)
+        .replace('class="face-eyes"', `class="face-eyes" style="animation-delay:${character.blinkDelay}"`),
+    [character, id],
+  )
+  const { x, y, w, lip } = character.mouth
+  const h = mouth === 2 ? w * 0.78 : w * 0.4
+  const { crop } = character
+  const place = `scale(${100 / crop.size}) translate(${-crop.x} ${-crop.y})`
+  return (
+    <>
+      <g transform={place}>
+        <Shoulders body={character.body} />
+      </g>
+      <g className={`face-head ${mouth ? 'mouth-open' : ''}`}>
+        <g transform={place}>
+          <g fill="none" dangerouslySetInnerHTML={{ __html: html }} />
+          {mouth > 0 && (
+            <>
+              <ellipse cx={x} cy={y} rx={w + 5} ry={h + 5} fill={lip} />
+              <ellipse cx={x} cy={y} rx={w} ry={h} fill="#19102D" />
+              <ellipse cx={x} cy={y + h * 0.55} rx={w * 0.6} ry={h * 0.35} fill="#F79AAC" />
+            </>
+          )}
+        </g>
+      </g>
+    </>
+  )
+}
 
 // ---- The player's own face ---------------------------------------------
 
-// Picked in the waiting room: four skin tones, and a woman's, man's or
-// non-binary look.
-export type PlayerStyle = 'silhouette' | 'woman' | 'man' | 'nonbinary'
-export type PlayerFace = { skin: 0 | 1 | 2 | 3; style: PlayerStyle }
+// Picked in the waiting room: a woman's, man's or non-binary look with its own
+// skin tone, hair colour and top, or the drawn character with glasses.
+export type PlayerStyle = 'silhouette' | HairStyle | 'glasses'
+export type PlayerFace = { skin: number; style: PlayerStyle; hair?: number; top?: number }
 
-export const PLAYER_SKINS = [
-  { skin: '#F4D0B4', shade: '#DDAB8B', hair: '#7A4A26', eye: '#6B8E5A' },
-  { skin: '#D8A07A', shade: '#BC825C', hair: '#3A2418', eye: '#6A4426' },
-  { skin: '#A2673F', shade: '#82502F', hair: '#22160F', eye: '#4A2E1A' },
-  { skin: '#5F3B27', shade: '#48291A', hair: '#141010', eye: '#3A2314' },
-] as const
+// Used until the player picks: a hair colour that suits the skin tone, and a
+// different top for each look.
+const DEFAULT_HAIR = [1, 1, 0, 0]
+const DEFAULT_TOP: Record<HairStyle, number> = { woman: 1, man: 0, nonbinary: 2 }
 
 export const PLAYER_STYLE_LABEL: Record<PlayerStyle, string> = {
   silhouette: 'Silhouette',
   woman: 'Woman',
   man: 'Man',
   nonbinary: 'Non-binary',
+  glasses: 'Glasses',
 }
 
 
@@ -220,7 +272,15 @@ const faceListeners = new Set<() => void>()
 function loadFace(): PlayerFace {
   try {
     const f = JSON.parse(localStorage.getItem(FACE_KEY) ?? 'null')
-    if (f && [0, 1, 2, 3].includes(f.skin) && f.style in PLAYER_STYLE_LABEL) return f
+    const inList = (list: readonly unknown[], i: unknown) => Number.isInteger(i) && (i as number) in list
+    if (f && inList(SKIN_TONES, f.skin) && f.style in PLAYER_STYLE_LABEL) {
+      return {
+        skin: f.skin,
+        style: f.style,
+        hair: inList(HAIR_COLORS, f.hair) ? f.hair : undefined,
+        top: inList(TOP_COLORS, f.top) ? f.top : undefined,
+      }
+    }
   } catch {
     // no saved face, or storage is blocked
   }
@@ -247,87 +307,17 @@ export function usePlayerFace() {
   )
 }
 
-export function playerLook({ skin, style }: PlayerFace): Look {
-  if (style === 'silhouette') {
-    return { skin: '#8FA89E', shade: '#8FA89E', hair: '#8FA89E', top: '#8FA89E', blinkDelay: '0s', plain: true, front: null }
-  }
-  const t = PLAYER_SKINS[skin]
-  const h = t.hair
-  if (style === 'woman') {
-    return {
-      skin: t.skin,
-      shade: t.shade,
-      hair: h,
-      top: '#C0544B',
-      blinkDelay: '0.8s',
-      eye: t.eye,
-      back: (
-        <>
-          <circle cx="50" cy="18" r="9" fill={h} />
-          <path d="M29 48 Q28 22 50 22 Q72 22 71 48 L71 58 Q68 60 67 56 L33 56 Q32 60 29 58 Z" fill={h} />
-        </>
-      ),
-      front: (
-        <path d="M30 46 Q29 24 50 24 Q71 24 70 46 Q66 33 56 31 Q46 30 40 34 Q33 38 30 46 Z" fill={h} />
-      ),
-    }
-  }
-  if (style === 'man') {
-    return {
-      skin: t.skin,
-      shade: t.shade,
-      hair: h,
-      top: '#3E5C8A',
-      blinkDelay: '2.6s',
-      eye: t.eye,
-      front: (
-        <path
-          d="M31 43 Q30 23 49 22 Q60 21 66 27 Q70 32 69 43 Q67 34 62 32 Q55 29 44 31 L42 28 Q35 31 31 43 Z"
-          fill={h}
-        />
-      ),
-    }
-  }
+// The player's adjustable character, coloured from their picks.
+function playerCharacter(face: PlayerFace & { style: HairStyle }): Character {
+  const tone = SKIN_TONES[face.skin]
+  const top = TOP_COLORS[face.top ?? DEFAULT_TOP[face.style]]
   return {
-    skin: t.skin,
-    shade: t.shade,
-    hair: h,
-    top: '#6A5A9C',
+    art: playerArt(face.style, tone.skin, tone.shade, HAIR_COLORS[face.hair ?? DEFAULT_HAIR[face.skin]].color),
+    crop: { x: 2, y: 70, size: 716 },
+    mouth: { x: 360, y: 569, w: 24, lip: tone.shade },
+    body: { x: 360, top: 674, neck: face.style === 'man' ? 112 : 96, skin: tone.skin, shirt: top.color, shade: top.shade },
     blinkDelay: '1.7s',
-    eye: t.eye,
-    back: <path d="M29 46 Q28 21 50 21 Q72 21 71 44 L70 58 Q67 60 66 55 L34 52 Q31 52 30 54 Z" fill={h} />,
-    front: (
-      <>
-        <path d="M30 50 Q28 22 52 22 Q71 23 70 40 Q64 33 58 33 Q52 40 40 44 Q34 46 30 50 Z" fill={h} />
-        <circle cx="69.5" cy="53" r="1.6" fill="#C9CDD3" />
-      </>
-    ),
   }
-}
-
-function MouthShape({ mouth }: { mouth: Mouth }) {
-  if (mouth === 0) {
-    return <path d="M44.5 60 Q50 63 55.5 60" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
-  }
-  if (mouth === 1) {
-    return (
-      <g>
-        <ellipse cx="50" cy="61" rx="4.6" ry="2.4" fill="#5B1F22" />
-        <path d="M46 61.6 Q50 63.4 54 61.6" fill="#E07A84" />
-      </g>
-    )
-  }
-  return (
-    <g>
-      <ellipse cx="50" cy="61.5" rx="5.2" ry="4.4" fill="#5B1F22" />
-      <rect x="46.6" y="57.4" width="6.8" height="1.8" rx="0.9" fill="#FFFFFF" />
-      <ellipse cx="50" cy="64.2" rx="3.4" ry="1.6" fill="#E07A84" />
-    </g>
-  )
-}
-
-export function hasFace(name: string) {
-  return name.split(' ')[0].toLowerCase() in LOOKS
 }
 
 export function Avatar({
@@ -346,11 +336,17 @@ export function Avatar({
   face?: PlayerFace // overrides the player's saved face, for previews
 }) {
   const savedFace = usePlayerFace()
-  const look = name === 'You' ? playerLook(face ?? savedFace) : LOOKS[name.split(' ')[0].toLowerCase()]
-  const liveMouth = useMouth(talking && !!look && fixedMouth === undefined)
+  const playerFace = name === 'You' ? (face ?? savedFace) : null
+  const character = useMemo(() => {
+    if (!playerFace) return CHARACTERS[name.split(' ')[0].toLowerCase()]
+    if (playerFace.style === 'silhouette') return undefined
+    if (playerFace.style === 'glasses') return GLASSES
+    return playerCharacter({ ...playerFace, style: playerFace.style })
+  }, [name, playerFace])
+  const liveMouth = useMouth(talking && !!character && fixedMouth === undefined)
   const mouth = fixedMouth ?? liveMouth
   const clip = `face-clip${useId().replace(/:/g, '')}`
-  if (!look) return <>{name[0]}</>
+  if (!playerFace && !character) return <>{name[0]}</>
   return (
     <svg
       className={`face ${talking ? 'talking' : ''} ${className}`}
@@ -364,58 +360,57 @@ export function Avatar({
         </clipPath>
       </defs>
       <g clipPath={`url(#${clip})`}>
-        <rect width="100" height="100" fill={bg} />
-        {look.plain ? (
-          <g className="face-head" fill={look.skin}>
+        <rect width="100" height="100" fill={playerFace && character ? PLAYER_BG : bg} />
+        {character ? (
+          <CharacterFace character={character} mouth={mouth} />
+        ) : (
+          <g className="face-head" fill="#8FA89E">
             <path d="M14 104 C14 82 31 73 50 73 C69 73 86 82 86 104 Z" />
             <ellipse cx="50" cy="44" rx="18" ry="21" />
           </g>
-        ) : (
-        <>
-        <path d="M12 104 C12 82 30 74 50 74 C70 74 88 82 88 104 Z" fill={look.top} />
-        <g className="face-head">
-          {look.back}
-          <rect x="44" y="62" width="12" height="14" rx="5" fill={look.shade} />
-          <circle cx="31" cy="49" r="4.2" fill={look.shade} />
-          <circle cx="69" cy="49" r="4.2" fill={look.shade} />
-          <ellipse cx="50" cy="47" rx="19" ry="22" fill={look.skin} />
-          {look.extra}
-          <g className="face-eyes" style={{ animationDelay: look.blinkDelay }}>
-            {[41.5, 58.5].map((cx) => (
-              <g key={cx}>
-                <ellipse cx={cx} cy="47" rx="3.5" ry="3" fill="#FFFFFF" />
-                <circle cx={cx} cy="47.2" r="2.1" fill={look.eye ?? INK} />
-                <circle cx={cx} cy="47.2" r="1.05" fill={INK} />
-                <circle cx={cx - 0.7} cy="46.4" r="0.55" fill="#FFFFFF" />
-                <path
-                  d={`M${cx - 3.7} 46.6 Q${cx} 43.3 ${cx + 3.7} 46.6`}
-                  fill="none"
-                  stroke={INK}
-                  strokeWidth="0.9"
-                  strokeLinecap="round"
-                />
-              </g>
-            ))}
-          </g>
-          <g fill="none" stroke={look.hair} strokeWidth="1.9" strokeLinecap="round">
-            <path d="M37.5 41.5 Q41.5 39 45.5 41" />
-            <path d="M54.5 41 Q58.5 39 62.5 41.5" />
-          </g>
-          <path d="M50 49 Q47.6 54.5 50.6 55" fill="none" stroke={look.shade} strokeWidth="1.6" strokeLinecap="round" />
-          {look.front}
-          <MouthShape mouth={mouth} />
-        </g>
-        </>
         )}
       </g>
     </svg>
   )
 }
 
-// Pick your face: three looks and four skin tones, with a live preview.
+function Swatches({
+  label,
+  options,
+  value,
+  onPick,
+}: {
+  label: string
+  options: readonly { name: string; color: string }[]
+  value: number
+  onPick: (i: number) => void
+}) {
+  return (
+    <div className="face-picker-swatches" role="radiogroup" aria-label={label}>
+      <span className="face-picker-label" aria-hidden="true">{label}</span>
+      {options.map((o, i) => (
+        <button
+          key={o.name}
+          role="radio"
+          aria-checked={value === i}
+          aria-label={o.name}
+          title={o.name}
+          className={`face-picker-skin ${value === i ? 'on' : ''}`}
+          style={{ background: o.color }}
+          onClick={() => onPick(i)}
+        />
+      ))}
+    </div>
+  )
+}
+
+const SKIN_SWATCHES = SKIN_TONES.map((t) => ({ name: t.name, color: t.skin }))
+
+// Pick your face. Colours show only for the looks that use them.
 export function PlayerFacePicker() {
   const face = usePlayerFace()
   const styles = Object.keys(PLAYER_STYLE_LABEL) as PlayerStyle[]
+  const { style } = face
   return (
     <div className="face-picker">
       <div className="face-picker-row" role="radiogroup" aria-label="Your look">
@@ -423,29 +418,20 @@ export function PlayerFacePicker() {
           <button
             key={st}
             role="radio"
-            aria-checked={face.style === st}
-            className={`face-picker-style ${face.style === st ? 'on' : ''}`}
+            aria-checked={style === st}
+            className={`face-picker-style ${style === st ? 'on' : ''}`}
             onClick={() => setPlayerFace({ ...face, style: st })}
           >
             {PLAYER_STYLE_LABEL[st]}
           </button>
         ))}
       </div>
-      {face.style !== 'silhouette' && (
-      <div className="face-picker-row" role="radiogroup" aria-label="Skin tone">
-        {PLAYER_SKINS.map((t, i) => (
-          <button
-            key={i}
-            role="radio"
-            aria-checked={face.skin === i}
-            aria-label={`Skin tone ${i + 1}`}
-            title={`Skin tone ${i + 1}`}
-            className={`face-picker-skin ${face.skin === i ? 'on' : ''}`}
-            style={{ background: t.skin }}
-            onClick={() => setPlayerFace({ ...face, skin: i as PlayerFace['skin'] })}
-          />
-        ))}
-      </div>
+      {style !== 'silhouette' && style !== 'glasses' && (
+        <div className="face-picker-colors">
+          <Swatches label="Skin" options={SKIN_SWATCHES} value={face.skin} onPick={(skin) => setPlayerFace({ ...face, skin })} />
+          <Swatches label="Hair" options={HAIR_COLORS} value={face.hair ?? DEFAULT_HAIR[face.skin]} onPick={(hair) => setPlayerFace({ ...face, hair })} />
+          <Swatches label="Top" options={TOP_COLORS} value={face.top ?? DEFAULT_TOP[style]} onPick={(top) => setPlayerFace({ ...face, top })} />
+        </div>
       )}
     </div>
   )
